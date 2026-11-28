@@ -69,4 +69,7 @@ assert(sr('GET', '/search', { query: '?q=a&page=1&sort=up' }) === 'HX-VALUE-DRIF
 assert(sr('POST', '/signup', { query: '?ref=abc', body: { email: 'a@b.c' } }) === null, 'cwl: signup valid');
 assert(sr('POST', '/signup', { query: '?ref=' + 'x'.repeat(21), body: { email: 'a@b.c' } }) === 'HX-VALUE-DRIFT', 'cwl: unread query ref enforced');
 assert(sr('POST', '/signup', { query: '?ref=a', body: { email: 'x'.repeat(255) } }) === 'HX-VALUE-DRIFT', 'cwl: body max blocked');
+// unresolvable CWL module (bogus root) with declared shapes -> fail closed, even for an in-shape request
+const blind = await seedDnaFromCwlFile(join(cwlRoot, 'fixtures/language-gold/41-value-shapes/routes.cwl'), { cwlRoot: join(cwlRoot, 'no-such-root') });
+assert(scoreRequest(blind, { method: 'GET', path: '/search', host: 'default', query: '?q=hello&page=2&sort=asc' }).hole?.code === 'HX-VALUE-DRIFT', 'cwl: unresolvable module fails closed');
 console.log('VALUE_DRIFT_SMOKE_OK');

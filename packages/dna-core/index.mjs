@@ -438,6 +438,7 @@ export function valueShapeViolation(shape, v) {
 function valueDriftReason(route, req) {
   const vs = route.value_shapes;
   if (!vs || typeof vs !== 'object') return null;
+  if (vs.unresolved) return 'shapes unresolved';
   if (vs.query && Object.keys(vs.query).length) {
     const q = req.query != null ? req.query : String(req.path || '').split('?')[1] || '';
     const params = typeof q === 'string' ? new URLSearchParams(q) : null;

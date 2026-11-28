@@ -1672,16 +1672,34 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
     }
   }
 
-  if (opts.genomeFacts !== false && seeded?.bridge) {
+  let mod = null;
+  try {
+    mod = await resolveCwlModuleForPath(cwlPath, { cwlRoot: opts.cwlRoot });
+  } catch {
+    /* handled below: annotations skip, value shapes fail closed */
+  }
+  if (mod && opts.genomeFacts !== false && seeded?.bridge) {
     try {
-      const mod = await resolveCwlModuleForPath(cwlPath, { cwlRoot: opts.cwlRoot });
       annotateSeedWithGenomeFacts(seeded, mod);
-      attachValueShapes(seeded, mod);
     } catch {
       /* annotations are additive — a parse-path miss must not fail the seed */
     }
   }
+  if (mod) attachValueShapes(seeded, mod);
+  else if (sourceDeclaresValueShapes(cwlPath)) {
+    // Shapes declared but the module is unreadable: we cannot tell which routes, so every route blocks.
+    for (const d of seeded?.routes || []) d.value_shapes = { unresolved: true };
+  }
   return seeded;
+}
+
+/** Cheap text check for `query x:` / `body x:` declarations; unreadable source counts as declared. */
+function sourceDeclaresValueShapes(cwlPath) {
+  try {
+    return /^\s*(query|body)\s+\w+\s*:/m.test(fs.readFileSync(cwlPath, 'utf8'));
+  } catch {
+    return true;
+  }
 }
 
 /**
