@@ -27,6 +27,16 @@ CWL already declares `rate.limit`. Enforcing a **declared** limit is not behavio
 
 Allowlist of tool calls on `ai`-effect routes; response check for fields marked no-leak; the same route allowlist applied to MCP JSON-RPC methods with parameter shapes from Step 1. Plan after the RFCs exist.
 
+## Step 4a — HX-AI-TOOL / HX-AI-LEAK (plan from RFC 0047; 2026-11-28)
+
+**Status:** plan only. CWL parses `route.ai` = `{ model, untrusted[], tools[{name,max?}], noleak[] }`. Enforcement is **blocked until Convert lands WebIR `ai.call`** (RFC 0047: "WebIR ai.call and Helix mappings not started"). No Helix enforcement code until then.
+
+- **Seed (small, do first):** `cwl-bridge` copies `route.ai` onto the matching DNA route as `ai`, verbatim, like `attachValueShapes`. Fail closed on a malformed `ai` object. Parser holes `ai-malformed` / `ai-untrusted-unbound:*` mean the route is not enforceable and must show as a cutover note.
+- **HX-AI-TOOL:** observed tool call not in `tools[].name`, or over `max` per request. Helix only sees HTTP, so this applies to MCP/JSON-RPC `tools/call` bodies (RFC 0048) or a declared response field carrying tool calls. **Open question for CWL:** how a tool call is observable at the proxy. Reason records the tool name only, never arguments.
+- **HX-AI-LEAK:** a `noleak` field present in the response body. Reason records the field name only, never the value. Needs JSON response inspection under the body limit; check against `response-surface-smoke`.
+- **untrusted:** already covered by HX-VALUE-DRIFT shapes on those bindings; tighten there, no new code.
+- **Land with:** `ai-smoke.mjs`, `SEVERITY.md` rows, TRIAGE sets, a `docs/CWL-BRIDGE.md` row.
+
 ## Order and exit
 
 1 → 2 → (3 if D3 yes) → 4. Each step lands with its own smoke and a `docs/CWL-BRIDGE.md` row. Traffic DNA stays the default out-of-box path (D5).
