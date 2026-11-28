@@ -118,6 +118,7 @@ Credential surfaces also include `sensitivity` + `sensitivity_effects` when `HEL
 | `HX-SCHEMA-DRIFT` | shape_drift | Response JSON keys drifted | T1190, T1078 |
 | `HX-REQUEST-SCHEMA-DRIFT` | shape_drift | Request JSON keys drifted | T1190, T1059 |
 | `HX-QUERY-SCHEMA-DRIFT` | shape_drift | Query **names** drifted | T1190, T1059.007 |
+| `HX-VALUE-DRIFT` | shape_drift | Value broke a **declared** CWL shape (never learned) | T1190, T1059 |
 | `HX-STATUS-DRIFT` | shape_drift | Status class not certified | T1499 |
 | `HX-CONTENT-CLASS-DRIFT` | shape_drift | content-class changed | T1105, T1505.003 |
 | `HX-COOKIE-DRIFT` | session_surface | `Set-Cookie` **names** drifted | T1550.004, T1078 |

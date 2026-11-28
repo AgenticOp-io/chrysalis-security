@@ -381,6 +381,85 @@ export function diffDna(a, b) {
   };
 }
 
+const VALUE_MAX_LEN = 2048;
+const VALUE_PATTERN_MAX_LEN = 256;
+// shortcut: nested-quantifier heuristic + length caps stand in for a regex engine with a timeout; upgrade to RE2 if patterns ever come from untrusted authors.
+const UNSAFE_PATTERN_RE = /\([^)]*[+*][^)]*\)\s*[+*{]/;
+
+/**
+ * Declared-shape check (CWL RFC 0046). Returns the failed rule name, or null when the value fits.
+ * Never returns or logs the value itself.
+ * @param {{ kind?: string, min?: number, max?: number, pattern?: string, enum?: unknown[] }} shape
+ * @param {unknown} v
+ */
+export function valueShapeViolation(shape, v) {
+  const isStr = typeof v === 'string';
+  if (shape.kind === 'enum') {
+    return (isStr || typeof v === 'number' || typeof v === 'boolean') &&
+      (shape.enum || []).some((e) => String(e) === String(v))
+      ? null
+      : 'enum';
+  }
+  if (shape.kind === 'bool') {
+    return v === true || v === false || (isStr && /^(true|false|0|1)$/.test(v)) ? null : 'bool';
+  }
+  if (shape.kind === 'int') {
+    const ok = (typeof v === 'number' && Number.isInteger(v)) || (isStr && /^-?\d{1,15}$/.test(v));
+    if (!ok) return 'int';
+    const n = Number(v);
+    if (shape.min != null && n < shape.min) return 'min';
+    if (shape.max != null && n > shape.max) return 'max';
+    return null;
+  }
+  if (!isStr) return 'type';
+  if (v.length > VALUE_MAX_LEN) return 'max';
+  if (shape.min != null && v.length < shape.min) return 'min';
+  if (shape.max != null && v.length > shape.max) return 'max';
+  if (shape.pattern != null) {
+    if (shape.pattern.length > VALUE_PATTERN_MAX_LEN || UNSAFE_PATTERN_RE.test(shape.pattern)) return 'pattern-unsafe';
+    let re;
+    try {
+      re = new RegExp(`^(?:${shape.pattern})$`);
+    } catch {
+      return 'pattern-invalid';
+    }
+    if (!re.test(v)) return 'pattern';
+  }
+  return null;
+}
+
+/** HX-VALUE-DRIFT: first declared-shape violation as `where.name rule`, else null. Shapes come from DNA only. */
+function valueDriftReason(route, req) {
+  const vs = route.value_shapes;
+  if (!vs || typeof vs !== 'object') return null;
+  if (vs.query && Object.keys(vs.query).length) {
+    const q = req.query != null ? req.query : String(req.path || '').split('?')[1] || '';
+    const params = typeof q === 'string' ? new URLSearchParams(q) : null;
+    for (const [name, shape] of Object.entries(vs.query)) {
+      const vals = params ? params.getAll(name) : [].concat(q[name] ?? []);
+      if (!vals.length) {
+        if (shape.required) return `query.${name} required`;
+        continue;
+      }
+      for (const v of vals) {
+        const rule = valueShapeViolation(shape, v);
+        if (rule) return `query.${name} ${rule}`;
+      }
+    }
+  }
+  if (vs.body && Object.keys(vs.body).length && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    for (const [name, shape] of Object.entries(vs.body)) {
+      if (!Object.hasOwn(req.body, name)) {
+        if (shape.required) return `body.${name} required`;
+        continue;
+      }
+      const rule = valueShapeViolation(shape, req.body[name]);
+      if (rule) return `body.${name} ${rule}`;
+    }
+  }
+  return null;
+}
+
 /**
  * Request-time check: route in DNA? Optional query-name + JSON request-key fingerprints.
  * @param {AppDna|null|undefined} dna
@@ -452,6 +531,14 @@ export function scoreRequest(dna, req) {
         };
       }
     }
+  }
+  const vd = valueDriftReason(route, req);
+  if (vd) {
+    return {
+      allow: false,
+      hole: { code: 'HX-VALUE-DRIFT', reason: `Declared value shape violated on ${route.method} ${route.path_template}: ${vd}` },
+      route,
+    };
   }
   return { allow: true, hole: null, route };
 }
@@ -1535,6 +1622,7 @@ const TRIAGE_DRIFT_CODES = new Set([
   'HX-SCHEMA-DRIFT',
   'HX-REQUEST-SCHEMA-DRIFT',
   'HX-QUERY-SCHEMA-DRIFT',
+  'HX-VALUE-DRIFT',
   'HX-STATUS-DRIFT',
   'HX-CONTENT-CLASS-DRIFT',
   'HX-COOKIE-DRIFT',

@@ -2159,3 +2159,15 @@ DNA_SEED: wrapped
 - Protect stays DNA-only (D5)
 - Pulled ff-only: Secure `candidate/live-match-step4`, CWL `candidate/cwl-ingest-matrix-comment-fix` @ `cdc2b65`, Convert `candidate/wptp-convert-orbit` @ `b88c811a`
 - P0 `sync-convert-execute` is Convert-owned — not claimed by Secure
+
+---
+
+## 2026-11-27 — secure-value-drift
+
+**To:** cwl · convert  
+**Status:** **done on candidate** (`candidate/secure-value-drift`)
+
+- `HX-VALUE-DRIFT` enforced in `scoreRequest` from `route.value_shapes.{query,body}` (shape = CWL `{kind,min,max,pattern,enum,required}`); declared only, unshaped routes unchanged; hole names field + rule, never the value. Proof: `scripts/value-drift-smoke.mjs` → `VALUE_DRIFT_SMOKE_OK`.
+- **Not done:** the CWL→DNA seeding of `value_shapes` (needs WebIR/dna-seed to carry `requestField.shape`; CWL ask). Today shapes must be present on the DNA route.
+- Plan for declared auth/CSRF blocks: `docs/AUTH-CSRF-BLOCKS-PLAN.md`. Rate-limit enforcement not started (blocked on David / D3).
+- Pre-existing smoke failures are environmental: fixed ports 4080/4090 held by a running `helix-agent` and a stray node process.
