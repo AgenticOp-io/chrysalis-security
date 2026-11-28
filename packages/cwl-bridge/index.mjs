@@ -1410,6 +1410,25 @@ export function annotateSeedWithGenomeFacts(seeded, mod) {
 }
 
 /**
+ * RFC 0046: copy CWL-declared value shapes (parsed-module `route.valueShapes`, the same objects
+ * lowered to WebIR `request.field.shape`) onto matching seeded DNA routes as `value_shapes`.
+ * Shapes are copied verbatim; dna-core validates them at enforcement and fails closed.
+ */
+export function attachValueShapes(seeded, mod) {
+  for (const r of mod?.routes || []) {
+    const vs = r.valueShapes;
+    if (!vs || (!Object.keys(vs.query || {}).length && !Object.keys(vs.body || {}).length)) continue;
+    const method = String(r.method || 'GET').toUpperCase();
+    for (const d of seeded?.routes || []) {
+      if (String(d.method).toUpperCase() === method && d.path_template === r.path) {
+        d.value_shapes = { query: { ...vs.query }, body: { ...vs.body } };
+      }
+    }
+  }
+  return seeded;
+}
+
+/**
  * Declared upstream forwards from the genome — operator egress input, not enforcement.
  * Helix scores inbound requests; it does not proxy or filter egress today.
  * @param {{ bridge?: { annotations?: object[] } }} seed
@@ -1657,6 +1676,7 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
     try {
       const mod = await resolveCwlModuleForPath(cwlPath, { cwlRoot: opts.cwlRoot });
       annotateSeedWithGenomeFacts(seeded, mod);
+      attachValueShapes(seeded, mod);
     } catch {
       /* annotations are additive — a parse-path miss must not fail the seed */
     }

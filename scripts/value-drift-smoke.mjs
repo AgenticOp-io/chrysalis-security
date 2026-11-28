@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /** Prove HX-VALUE-DRIFT: declared shapes only. Token: VALUE_DRIFT_SMOKE_OK */
+import { seedDnaFromCwlFile } from '../packages/cwl-bridge/index.mjs';
+import { resolveCwlRoot } from '../packages/cwl-bridge/index.mjs';
+import { join } from 'node:path';
 import { scoreRequest } from '../packages/dna-core/index.mjs';
 
 function assert(c, m) {
@@ -28,7 +31,7 @@ for (const [name, o] of Object.entries({
   'str max': { query: '?q=abcdefghij', body: { email: 'a' } },
   'int max': { query: '?page=501', body: { email: 'a' } },
   'int type': { query: '?page=x', body: { email: 'a' } },
-  'enum': { query: '?sort=up', body: { email: 'a' } },
+  'enum': { query: '?q=a&page=1&sort=up', body: { email: 'a' } },
   'repeated param': { query: '?q=ok&q=BAD', body: { email: 'a' } },
   'body max': { body: { email: 'x'.repeat(21) } },
   'body type': { body: { email: { $ne: 1 } } },
@@ -51,4 +54,19 @@ assert(code(dna({ value_shapes: {} }), { query: '?x=1' }) === null, 'empty shape
 // key checks still run first
 const both = dna({ query_key_fingerprint: 'q', value_shapes: { query: { q: { kind: 'int' } } } });
 assert(code(both, { query: '?q=1&debug=1' }) === 'HX-QUERY-SCHEMA-DRIFT', 'name drift wins');
+// malformed shape data fails closed
+for (const bad of [null, 'x', { kind: 'nope' }, { kind: 'enum' }, { kind: 'int', max: 'a' }, { kind: 'string', pattern: 5 }]) {
+  assert(code(dna({ value_shapes: { query: { q: bad } } }), { query: '?q=a' }) === 'HX-VALUE-DRIFT', 'malformed shape blocks: ' + JSON.stringify(bad));
+}
+
+// CWL fixture (RFC 0046 gold 41) -> seeded DNA -> enforcement, incl. unread declared query (/signup ref)
+const cwlRoot = resolveCwlRoot();
+const seeded = await seedDnaFromCwlFile(join(cwlRoot, 'fixtures/language-gold/41-value-shapes/routes.cwl'));
+const sr = (method, path, o) => scoreRequest(seeded, { method, path, host: 'default', ...o }).hole?.code ?? null;
+assert(sr('GET', '/search', { query: '?q=hello&page=2&sort=asc' }) === null, 'cwl: valid passes');
+assert(sr('GET', '/search', { query: '?q=hello&page=999&sort=asc' }) === 'HX-VALUE-DRIFT', 'cwl: int max blocked');
+assert(sr('GET', '/search', { query: '?q=a&page=1&sort=up' }) === 'HX-VALUE-DRIFT', 'cwl: enum blocked');
+assert(sr('POST', '/signup', { query: '?ref=abc', body: { email: 'a@b.c' } }) === null, 'cwl: signup valid');
+assert(sr('POST', '/signup', { query: '?ref=' + 'x'.repeat(21), body: { email: 'a@b.c' } }) === 'HX-VALUE-DRIFT', 'cwl: unread query ref enforced');
+assert(sr('POST', '/signup', { query: '?ref=a', body: { email: 'x'.repeat(255) } }) === 'HX-VALUE-DRIFT', 'cwl: body max blocked');
 console.log('VALUE_DRIFT_SMOKE_OK');

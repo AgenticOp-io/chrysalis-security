@@ -381,6 +381,7 @@ export function diffDna(a, b) {
   };
 }
 
+const VALUE_KINDS = new Set(['string', 'int', 'bool', 'enum']);
 const VALUE_MAX_LEN = 2048;
 const VALUE_PATTERN_MAX_LEN = 256;
 // shortcut: nested-quantifier heuristic + length caps stand in for a regex engine with a timeout; upgrade to RE2 if patterns ever come from untrusted authors.
@@ -393,6 +394,11 @@ const UNSAFE_PATTERN_RE = /\([^)]*[+*][^)]*\)\s*[+*{]/;
  * @param {unknown} v
  */
 export function valueShapeViolation(shape, v) {
+  // Fail closed: shape data is untrusted until proven well-formed.
+  if (!shape || typeof shape !== 'object' || !VALUE_KINDS.has(shape.kind)) return 'shape-invalid';
+  for (const k of ['min', 'max']) if (shape[k] != null && !Number.isFinite(shape[k])) return 'shape-invalid';
+  if (shape.pattern != null && typeof shape.pattern !== 'string') return 'shape-invalid';
+  if (shape.kind === 'enum' && !Array.isArray(shape.enum)) return 'shape-invalid';
   const isStr = typeof v === 'string';
   if (shape.kind === 'enum') {
     return (isStr || typeof v === 'number' || typeof v === 'boolean') &&
