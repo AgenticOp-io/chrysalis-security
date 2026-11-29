@@ -1430,8 +1430,15 @@ export function attachValueShapes(seeded, mod) {
 
 /** RFC 0048: copy declared `mcp server` tools onto the seed as `mcp` (tool -> param shapes). Declared only. */
 export function attachMcpTools(seeded, mod) {
+  for (const sv of mod?.mcpServers || []) {
+    const path = sv.at || '/mcp'; // RFC 0048 default
+    if (!seeded.routes.some((r) => r.method === 'POST' && r.path_template === path)) {
+      seeded.routes.push({ host: 'default', method: 'POST', path_template: path, content_class: 'json', status_classes: [] });
+    }
+  }
   const servers = (mod?.mcpServers || []).map((sv) => ({
     id: sv.id,
+    at: sv.at || '/mcp',
     tools: (sv.tools || []).map((t) => ({
       name: t.name,
       params: Object.fromEntries((t.params || []).map((p) => [p.name, { ...p.shape }])),

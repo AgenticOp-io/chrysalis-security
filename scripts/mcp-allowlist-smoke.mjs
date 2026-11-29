@@ -10,9 +10,11 @@ const file = join(cwlRoot, 'fixtures/language-gold/44-mcp-dialect/routes.cwl');
 const seeded = await seedDnaFromCwlFile(file);
 assert(seeded.mcp?.servers?.[0]?.tools?.length === 2, 'mcp tools seeded from CWL');
 const call = (name, args, extra = {}) => ({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args, ...extra } });
-const mcpRoute = { method: 'POST', path_template: '/mcp', host: 'default' };
-const dnaMcp = { routes: [...seeded.routes, mcpRoute], mcp: seeded.mcp };
-const code = (dna, body, path = '/mcp') => scoreRequest(dna, { method: 'POST', path, host: 'default', body }).hole?.code ?? null;
+const at = Object.fromEntries(seeded.mcp.servers.map((s) => [s.id, s.at]));
+assert(at.orders === '/mcp' && at.billing === '/mcp/billing', 'server at paths seeded (default /mcp)');
+for (const p of ['/mcp', '/mcp/billing']) assert(seeded.routes.some((r) => r.method === 'POST' && r.path_template === p), `MCP route seeded: ${p}`);
+const dnaMcp = { routes: seeded.routes, mcp: seeded.mcp };
+const code = (dna, body, path = '/mcp/billing') => scoreRequest(dna, { method: 'POST', path, host: 'default', body }).hole?.code ?? null;
 
 
 assert(code(dnaMcp, { message: 'hi' }, '/chat') === null, 'non-MCP body untouched');
