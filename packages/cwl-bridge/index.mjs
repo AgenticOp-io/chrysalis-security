@@ -1428,6 +1428,18 @@ export function attachValueShapes(seeded, mod) {
   return seeded;
 }
 
+/** RFC 0047: copy declared `route.ai` onto matching DNA routes as `ai`, verbatim. A malformed object fails closed in dna-core. */
+export function attachAi(seeded, mod) {
+  for (const r of mod?.routes || []) {
+    if (r.ai == null) continue;
+    const method = String(r.method || 'GET').toUpperCase();
+    for (const d of seeded?.routes || []) {
+      if (String(d.method).toUpperCase() === method && d.path_template === r.path) d.ai = structuredClone(r.ai);
+    }
+  }
+  return seeded;
+}
+
 /** RFC 0048: copy declared `mcp server` tools onto the seed as `mcp` (tool -> param shapes). Declared only. */
 export function attachMcpTools(seeded, mod) {
   for (const sv of mod?.mcpServers || []) {
@@ -1708,7 +1720,10 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
   if (mod) {
     attachValueShapes(seeded, mod);
     attachMcpTools(seeded, mod);
+    attachAi(seeded, mod);
   } else {
+    // Module unreadable but source declares `ai model`: we cannot tell which routes, so every route fails closed.
+    if (sourceDeclaresAi(cwlPath)) for (const d of seeded?.routes || []) d.ai = { unresolved: true };
     if (sourceDeclaresMcp(cwlPath)) seeded.mcp = { unresolved: true };
     // Shapes declared but the module is unreadable: we cannot tell which routes, so every route blocks.
     if (sourceDeclaresValueShapes(cwlPath)) {
@@ -1719,6 +1734,14 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
 }
 
 /** Unreadable source counts as declared. */
+function sourceDeclaresAi(cwlPath) {
+  try {
+    return /^\s*ai\s+model\b/m.test(fs.readFileSync(cwlPath, 'utf8'));
+  } catch {
+    return true;
+  }
+}
+
 function sourceDeclaresMcp(cwlPath) {
   try {
     return /^\s*mcp\s+server\b/m.test(fs.readFileSync(cwlPath, 'utf8'));

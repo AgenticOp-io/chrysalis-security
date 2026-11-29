@@ -591,6 +591,48 @@ export function scoreRequest(dna, req) {
 }
 
 /**
+ * RFC 0047 `route.ai` on the response: HX-AI-TOOL (tool call outside the declared allowlist, or more than
+ * `max` in one response) and HX-AI-LEAK (a declared `noleak` field present). Declared only (D3).
+ * Tool calls are read from three fixed wire shapes (OpenAI `tool_calls`, Anthropic `tool_use`, MCP `tools/call`);
+ * nothing is learned. Reasons carry tool/field names only, never values. `max` is per response, not per conversation.
+ */
+function aiResponseViolation(route, res, klass) {
+  const ai = route.ai;
+  if (ai == null) return null;
+  const bad = (code, reason) => ({ code, reason });
+  const valid = typeof ai === 'object' && !ai.unresolved && typeof ai.model === 'string' &&
+    Array.isArray(ai.tools) && Array.isArray(ai.noleak) &&
+    ai.tools.every((t) => t && typeof t.name === 'string' && (t.max === undefined || (Number.isInteger(t.max) && t.max >= 0))) &&
+    ai.noleak.every((f) => typeof f === 'string');
+  if (!valid) return bad('HX-AI-TOOL', 'AI declarations unresolved');
+  if (klass !== 'json' || res.body === undefined) return null; // only JSON bodies are inspected
+  const calls = {};
+  let leak = null;
+  let deep = false;
+  const walk = (v, d) => {
+    if (!v || typeof v !== 'object') return;
+    if (d > 32) { deep = true; return; }
+    if (Array.isArray(v)) { for (const x of v) walk(x, d + 1); return; }
+    const names = [];
+    if (Array.isArray(v.tool_calls)) for (const c of v.tool_calls) names.push(c?.function?.name ?? c?.name);
+    if (v.type === 'tool_use') names.push(v.name);
+    if (v.method === 'tools/call') names.push(v.params?.name);
+    for (const n of names) calls[String(n)] = (calls[String(n)] || 0) + 1;
+    for (const f of ai.noleak) if (leak === null && Object.hasOwn(v, f)) leak = f;
+    for (const x of Object.values(v)) walk(x, d + 1);
+  };
+  walk(res.body, 0);
+  if (deep) return bad('HX-AI-TOOL', 'response too deeply nested to inspect');
+  for (const [name, n] of Object.entries(calls)) {
+    const t = ai.tools.find((x) => x.name === name);
+    if (!t) return bad('HX-AI-TOOL', `AI tool ${name} not declared`);
+    if (t.max !== undefined && n > t.max) return bad('HX-AI-TOOL', `AI tool ${name} called ${n} times, declared max ${t.max}`);
+  }
+  if (leak !== null) return bad('HX-AI-LEAK', `noleak field ${leak} present`);
+  return null;
+}
+
+/**
  * Response-time check: status class, content class, JSON key fingerprint (fail-closed on certified json).
  * @param {DnaRoute} route
  * @param {{ contentType?: string, body?: unknown, status?: number }} res
@@ -646,6 +688,10 @@ export function scoreResponse(route, res) {
   }
 
   const klass = contentClass(res.contentType);
+  const av = aiResponseViolation(route, res, klass);
+  if (av) {
+    return { allow: false, hole: { code: av.code, reason: `${av.reason} on ${route.method} ${route.path_template}` } };
+  }
   if (klass !== 'json' && route.content_class !== 'json') {
     return { allow: true, hole: null };
   }
@@ -1671,6 +1717,7 @@ const TRIAGE_DRIFT_CODES = new Set([
   'HX-QUERY-SCHEMA-DRIFT',
   'HX-VALUE-DRIFT',
   'HX-AI-TOOL',
+  'HX-AI-LEAK',
   'HX-STATUS-DRIFT',
   'HX-CONTENT-CLASS-DRIFT',
   'HX-COOKIE-DRIFT',

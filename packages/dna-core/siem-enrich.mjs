@@ -53,6 +53,20 @@ const BY_CODE = {
     siem_lookups: ['machine_generated_payload', 'injection_probe', 'oversized_field'],
     cve_join: 'Value violated a shape declared in CWL (never learned); join WAF/injection signatures on the same path',
   },
+  'HX-AI-TOOL': {
+    family: 'shape_drift',
+    class: 'declared_ai_tool',
+    mitre_attack: ['T1190', 'T1059'],
+    siem_lookups: ['prompt_injection', 'tool_abuse', 'unexpected_tool_call'],
+    cve_join: 'Tool call outside the allowlist declared in CWL (never learned); join prompt-injection and WAF signals on the same path',
+  },
+  'HX-AI-LEAK': {
+    family: 'shape_drift',
+    class: 'declared_ai_noleak',
+    mitre_attack: ['T1041', 'T1530'],
+    siem_lookups: ['data_exfil', 'secret_in_response', 'prompt_injection'],
+    cve_join: 'Response carried a field CWL declared noleak; the hole names the field, never the value',
+  },
   'HX-STATUS-DRIFT': {
     family: 'shape_drift',
     class: 'status_class',

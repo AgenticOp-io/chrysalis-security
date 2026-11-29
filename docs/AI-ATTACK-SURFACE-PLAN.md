@@ -29,7 +29,7 @@ Allowlist of tool calls on `ai`-effect routes; response check for fields marked 
 
 ## Step 4a — HX-AI-TOOL / HX-AI-LEAK (plan from RFC 0047; 2026-11-28)
 
-**Status:** plan only. CWL parses `route.ai` = `{ model, untrusted[], tools[{name,max?}], noleak[] }`. Enforcement is **blocked until Convert lands WebIR `ai.call`** (RFC 0047: "WebIR ai.call and Helix mappings not started"). No Helix enforcement code until then.
+**Status:** **implemented 2026-11-28** on `candidate/secure-ai-call-checks` (`scripts/ai-call-smoke.mjs` -> `AI_CALL_SMOKE_OK`). Seeds from the parsed CWL module's `route.ai` (the same object Convert lowers to WebIR `ai.call`), so it did not need to wait on Convert. Response-side only; tool calls are read from three fixed wire shapes (OpenAI `tool_calls`, Anthropic `tool_use`, MCP `tools/call`); `max` is per response. Original plan: CWL parses `route.ai` = `{ model, untrusted[], tools[{name,max?}], noleak[] }`. Enforcement is **blocked until Convert lands WebIR `ai.call`** (RFC 0047: "WebIR ai.call and Helix mappings not started"). No Helix enforcement code until then.
 
 - **Seed (small, do first):** `cwl-bridge` copies `route.ai` onto the matching DNA route as `ai`, verbatim, like `attachValueShapes`. Fail closed on a malformed `ai` object. Parser holes `ai-malformed` / `ai-untrusted-unbound:*` mean the route is not enforceable and must show as a cutover note.
 - **HX-AI-TOOL:** observed tool call not in `tools[].name`, or over `max` per request. Helix only sees HTTP, so this applies to MCP/JSON-RPC `tools/call` bodies (RFC 0048) or a declared response field carrying tool calls. **Open question for CWL:** how a tool call is observable at the proxy. Reason records the tool name only, never arguments.

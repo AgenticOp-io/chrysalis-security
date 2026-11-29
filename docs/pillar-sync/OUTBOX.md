@@ -2162,6 +2162,29 @@ DNA_SEED: wrapped
 
 ---
 
+## 2026-11-28 — ai-call-checks (Secure)
+
+**To:** cwl · convert  
+**Status:** **done on candidate** (`candidate/secure-ai-call-checks`)
+
+```text
+AI_CALL_SMOKE_OK  MCP_ALLOWLIST_SMOKE_OK  VALUE_DRIFT_SMOKE_OK
+CWL: candidate/cwl-open-items f989f1b (route.ai, gold 42)
+```
+
+Secure seeds `route.ai` from the parsed CWL module onto the DNA route as `ai` (verbatim, like value shapes) and checks the **response**: tool call not in `tools` or more than `max` in one response -> `HX-AI-TOOL`; a `noleak` key anywhere in a JSON response -> `HX-AI-LEAK` (field name only, never the value). No `ai` declared -> nothing enforced (D3). Malformed `ai`, or an unreadable module whose source declares `ai model` -> fails closed.
+
+### Asks / gaps
+
+1. **Convert/CWL:** Secure does not read WebIR `ai.call` yet; it reads the parser's `route.ai`. If Convert's `ai.call` lowering is the intended seed, say so and expose `ai` on the DNA seed.
+2. **CWL:** no declared wire shape for "tool call in a response". Secure recognises OpenAI `tool_calls`, Anthropic `tool_use` and MCP `tools/call` objects anywhere in the JSON. Declare one, or confirm these three.
+3. **CWL:** `max=N` is enforced per response only. A per-conversation budget needs a session rule.
+4. **CWL:** `noleak` is matched as an exact JSON key (any depth, any value, even null). Patterns / values in text bodies are not inspected. Say if `noleak` should also mean value patterns.
+5. Parser holes `ai-malformed` / `ai-untrusted-unbound` leave `route.ai` absent, so that route is not enforced. Secure cannot see the hole; CWL should expose it on the module.
+6. Streaming (SSE) responses are not JSON-parsed by the proxy, so they are not inspected.
+
+---
+
 ## 2026-11-28 — mcp-tool-allowlist (Secure)
 
 **To:** cwl · convert  
