@@ -1447,6 +1447,23 @@ export function attachAi(seeded, mod) {
   return seeded;
 }
 
+/** RFC 0047: same as attachAi but from a lowered WebIR snapshot (ai.call attrs); joins route to ai.call on origin file+line. */
+export function attachAiFromWebir(seeded, snap) {
+  const nodes = snap?.nodes || [];
+  const key = (n) => n.origin && `${n.origin.file}:${n.origin.line}`;
+  const calls = new Map(nodes.filter((n) => n.op === 'ai.call').map((n) => [key(n), n.attrs]));
+  for (const n of nodes) {
+    const a = n.op === 'route' && calls.get(key(n));
+    if (!a) continue;
+    for (const d of seeded?.routes || []) {
+      if (String(d.method).toUpperCase() === String(n.attrs.method || 'GET').toUpperCase() && d.path_template === n.attrs.path) {
+        d.ai = { model: a.model, untrusted: [...(a.untrusted || [])], tools: (a.tools || []).map((t) => ({ ...t })), noleak: [...(a.noleak || [])] };
+      }
+    }
+  }
+  return seeded;
+}
+
 /** RFC 0048: copy declared `mcp server` tools onto the seed as `mcp` (tool -> param shapes). Declared only. */
 export function attachMcpTools(seeded, mod) {
   for (const sv of mod?.mcpServers || []) {

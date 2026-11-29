@@ -2197,3 +2197,6 @@ Secure reads `module.mcpServers[]` directly (not WebIR) and seeds `dna.mcp` (too
 - Response check: model tool calls (OpenAI `tool_calls`, Anthropic `tool_use`) outside the allowlist or over `max` per response → HX-AI-TOOL. A `noleak` name as a key at any depth → HX-AI-LEAK (hole names the field, never the value). Non-JSON body with noleak declared → fails closed.
 - Limits: `max` is per response (per-conversation needs session state Secure lacks); `untrusted` is seeded, not enforced; streaming/SSE bodies are not inspected.
 - Waiting on Convert's ai.call lowering for the end-to-end run.
+
+## 2026-11-29 — ai.call end-to-end (Convert a7eaa2da)
+Convert's lowered `ai.call` attrs {model, untrusted, tools[{name,max?}], noleak} match `route.ai` field-for-field on 42-ai-effect. ai.call carries no path; Secure joins it to the `route` node by origin file+line. `attachAiFromWebir` + `ai-call-webir-smoke.mjs` prove parity. Not wired as default seed source (traffic DNA stays out-of-box). Convert does not lower `mcp server`; MCP allowlist still seeds from parsed CWL.
