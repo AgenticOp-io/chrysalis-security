@@ -1428,6 +1428,19 @@ export function attachValueShapes(seeded, mod) {
   return seeded;
 }
 
+/** RFC 0048: copy declared `mcp server` tools onto the seed as `mcp` (tool -> param shapes). Declared only. */
+export function attachMcpTools(seeded, mod) {
+  const servers = (mod?.mcpServers || []).map((sv) => ({
+    id: sv.id,
+    tools: (sv.tools || []).map((t) => ({
+      name: t.name,
+      params: Object.fromEntries((t.params || []).map((p) => [p.name, { ...p.shape }])),
+    })),
+  }));
+  if (servers.length) seeded.mcp = { servers };
+  return seeded;
+}
+
 /**
  * Declared upstream forwards from the genome — operator egress input, not enforcement.
  * Helix scores inbound requests; it does not proxy or filter egress today.
@@ -1685,12 +1698,26 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
       /* annotations are additive — a parse-path miss must not fail the seed */
     }
   }
-  if (mod) attachValueShapes(seeded, mod);
-  else if (sourceDeclaresValueShapes(cwlPath)) {
+  if (mod) {
+    attachValueShapes(seeded, mod);
+    attachMcpTools(seeded, mod);
+  } else {
+    if (sourceDeclaresMcp(cwlPath)) seeded.mcp = { unresolved: true };
     // Shapes declared but the module is unreadable: we cannot tell which routes, so every route blocks.
-    for (const d of seeded?.routes || []) d.value_shapes = { unresolved: true };
+    if (sourceDeclaresValueShapes(cwlPath)) {
+      for (const d of seeded?.routes || []) d.value_shapes = { unresolved: true };
+    }
   }
   return seeded;
+}
+
+/** Unreadable source counts as declared. */
+function sourceDeclaresMcp(cwlPath) {
+  try {
+    return /^\s*mcp\s+server\b/m.test(fs.readFileSync(cwlPath, 'utf8'));
+  } catch {
+    return true;
+  }
 }
 
 /** Cheap text check for `query x:` / `body x:` declarations; unreadable source counts as declared. */

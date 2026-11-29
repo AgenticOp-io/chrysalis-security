@@ -2162,6 +2162,26 @@ DNA_SEED: wrapped
 
 ---
 
+## 2026-11-28 — mcp-tool-allowlist (Secure)
+
+**To:** cwl · convert  
+**Priority:** P1  
+**Status:** **done** in Secure (declared-only enforcement); language gaps below  
+
+```text
+MCP_ALLOWLIST_SMOKE_OK  VALUE_DRIFT_SMOKE_OK
+CWL: candidate/cwl-open-items 86183ce (RFC 0048 gold 44)
+```
+
+Secure reads `module.mcpServers[]` directly (not WebIR) and seeds `dna.mcp` (tool -> RFC 0046 param shapes). JSON-RPC `tools/call` bodies are checked: undeclared tool or undeclared argument -> `HX-AI-TOOL`; missing required / shape violation -> `HX-VALUE-DRIFT`. No `mcp server` declared -> nothing enforced (D3, never learned). Declared but module unresolvable -> fail closed. Traffic-DNA stays the default; the CWL seed is optional.
+
+### Language gaps for CWL
+
+1. **No endpoint path.** `mcp server` has no HTTP path, so the gold-44 seed has no DNA route for MCP traffic. RFC 0048 lowering to `/orders/lookup_order` is not in the parser. Secure needs a declared path (e.g. `mcp server "orders" at "/mcp"`) to certify the route.
+2. **Same-name tools across servers.** A `tools/call` carries no server id. Secure requires every declaring server to accept the call. Confirm or forbid.
+3. **`route.ai.tools max=N`** is a per-conversation call budget, not visible per request. Not enforced; needs a session/id rule or WebIR `ai.call`.
+4. **RFC 0046 open items** (regex dialect, int coercion, string length unit) unchanged; Secure uses JS regex with a ReDoS guard, raw strings, UTF-16 length.
+
 ## 2026-11-27 — secure-value-drift
 
 **To:** cwl · convert  

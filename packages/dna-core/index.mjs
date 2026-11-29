@@ -468,6 +468,42 @@ function valueDriftReason(route, req) {
 }
 
 /**
+ * HX-AI-TOOL / HX-VALUE-DRIFT for MCP `tools/call` (RFC 0048). Declared allowlist only (D3): `dna.mcp` comes from CWL.
+ * Unknown tool or undeclared argument -> HX-AI-TOOL; shape violation -> HX-VALUE-DRIFT.
+ * A name declared by several servers must satisfy every declaration (the call carries no server id).
+ */
+function mcpToolViolation(dna, body) {
+  const mcp = dna.mcp;
+  if (!mcp || typeof mcp !== 'object' || !body || typeof body !== 'object') return null;
+  for (const msg of Array.isArray(body) ? body : [body]) {
+    if (!msg || msg.method !== 'tools/call') continue;
+    if (mcp.unresolved) return { code: 'HX-AI-TOOL', reason: 'MCP tool declarations unresolved' };
+    const p = msg.params;
+    const name = p && typeof p === 'object' ? p.name : undefined;
+    const decls = [];
+    for (const sv of mcp.servers || []) for (const t of sv.tools || []) if (t.name === name) decls.push(t);
+    if (typeof name !== 'string' || !decls.length) return { code: 'HX-AI-TOOL', reason: 'MCP tool not declared' };
+    const args = p.arguments == null ? {} : p.arguments;
+    if (typeof args !== 'object' || Array.isArray(args)) return { code: 'HX-VALUE-DRIFT', reason: `MCP tool ${name}: arguments not an object` };
+    for (const t of decls) {
+      const params = t.params || {};
+      for (const k of Object.keys(args)) {
+        if (!Object.hasOwn(params, k)) return { code: 'HX-AI-TOOL', reason: `MCP tool ${name}: undeclared argument ${k}` };
+      }
+      for (const [k, shape] of Object.entries(params)) {
+        if (!Object.hasOwn(args, k)) {
+          if (shape && shape.required) return { code: 'HX-VALUE-DRIFT', reason: `MCP tool ${name}: ${k} required` };
+          continue;
+        }
+        const rule = valueShapeViolation(shape, args[k]);
+        if (rule) return { code: 'HX-VALUE-DRIFT', reason: `MCP tool ${name}: ${k} ${rule}` };
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Request-time check: route in DNA? Optional query-name + JSON request-key fingerprints.
  * @param {AppDna|null|undefined} dna
  * @param {{ method?: string, path?: string, host?: string, contentType?: string, body?: unknown, query?: string|Record<string, unknown>|null }} req
@@ -538,6 +574,10 @@ export function scoreRequest(dna, req) {
         };
       }
     }
+  }
+  const mv = mcpToolViolation(dna, req.body);
+  if (mv) {
+    return { allow: false, hole: { code: mv.code, reason: `${mv.reason} on ${route.method} ${route.path_template}` }, route };
   }
   const vd = valueDriftReason(route, req);
   if (vd) {
@@ -1630,6 +1670,7 @@ const TRIAGE_DRIFT_CODES = new Set([
   'HX-REQUEST-SCHEMA-DRIFT',
   'HX-QUERY-SCHEMA-DRIFT',
   'HX-VALUE-DRIFT',
+  'HX-AI-TOOL',
   'HX-STATUS-DRIFT',
   'HX-CONTENT-CLASS-DRIFT',
   'HX-COOKIE-DRIFT',
