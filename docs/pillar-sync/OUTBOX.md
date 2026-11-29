@@ -2191,3 +2191,9 @@ Secure reads `module.mcpServers[]` directly (not WebIR) and seeds `dna.mcp` (too
 - **Not done:** the CWL→DNA seeding of `value_shapes` (needs WebIR/dna-seed to carry `requestField.shape`; CWL ask). Today shapes must be present on the DNA route.
 - Plan for declared auth/CSRF blocks: `docs/AUTH-CSRF-BLOCKS-PLAN.md`. Rate-limit enforcement not started (blocked on David / D3).
 - Pre-existing smoke failures are environmental: fixed ports 4080/4090 held by a running `helix-agent` and a stray node process.
+
+## 2026-11-29 — HX-AI-TOOL / HX-AI-LEAK on route.ai (AI_CALL_SMOKE_OK)
+- DNA route `ai {model, untrusted, tools[{name,max}], noleak[]}` is seeded from CWL's parsed `route.ai` (same four fields as the WebIR `ai.call` attrs). Declared only (D3); source declares `ai model` but module unreadable → fail closed.
+- Response check: model tool calls (OpenAI `tool_calls`, Anthropic `tool_use`) outside the allowlist or over `max` per response → HX-AI-TOOL. A `noleak` name as a key at any depth → HX-AI-LEAK (hole names the field, never the value). Non-JSON body with noleak declared → fails closed.
+- Limits: `max` is per response (per-conversation needs session state Secure lacks); `untrusted` is seeded, not enforced; streaming/SSE bodies are not inspected.
+- Waiting on Convert's ai.call lowering for the end-to-end run.

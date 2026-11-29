@@ -595,6 +595,58 @@ export function scoreRequest(dna, req) {
  * @param {DnaRoute} route
  * @param {{ contentType?: string, body?: unknown, status?: number }} res
  */
+/** Tool names the model is asking to call in a response (OpenAI tool_calls, Anthropic tool_use). */
+function responseToolCalls(body) {
+  const out = [];
+  const walk = (v, d) => {
+    if (!v || typeof v !== 'object' || d > 6) return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, d + 1));
+    if (Array.isArray(v.tool_calls)) for (const c of v.tool_calls) out.push(c?.function?.name ?? c?.name);
+    if (v.type === 'tool_use') out.push(v.name);
+    for (const x of Object.values(v)) walk(x, d + 1);
+  };
+  walk(body, 0);
+  return out;
+}
+
+function hasKeyDeep(v, names, d = 0) {
+  if (!v || typeof v !== 'object' || d > 12) return null;
+  for (const [k, x] of Object.entries(v)) {
+    if (!Array.isArray(v) && names.includes(k)) return k;
+    const hit = hasKeyDeep(x, names, d + 1);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
+ * RFC 0047 ai.call on a response. Declared only (D3): `route.ai` comes from CWL.
+ * HX-AI-TOOL: model asks for a tool outside the allowlist (or past its per-response max).
+ * HX-AI-LEAK: a noleak field name appears as a key anywhere in the JSON. Holes name the field, never its value.
+ */
+function aiResponseViolation(route, res) {
+  const ai = route.ai;
+  if (!ai || typeof ai !== 'object') return null;
+  const where = `${route.method} ${route.path_template}`;
+  if (ai.unresolved) return { code: 'HX-AI-TOOL', reason: `AI declarations unresolved on ${where}` };
+  const body = res.body;
+  if (body == null || typeof body !== 'object') {
+    // Cannot inspect: fail closed when a leak rule exists.
+    return ai.noleak?.length ? { code: 'HX-AI-LEAK', reason: `AI response on ${where} not inspectable JSON` } : null;
+  }
+  const allow = new Map((ai.tools || []).map((t) => [t.name, t.max]));
+  const used = new Map();
+  for (const name of responseToolCalls(body)) {
+    if (typeof name !== 'string' || !allow.has(name)) return { code: 'HX-AI-TOOL', reason: `Model tool not declared on ${where}: ${String(name)}` };
+    used.set(name, (used.get(name) || 0) + 1);
+    const max = allow.get(name);
+    if (max != null && used.get(name) > max) return { code: 'HX-AI-TOOL', reason: `Model tool ${name} over max=${max} on ${where}` };
+  }
+  const leak = hasKeyDeep(body, ai.noleak || []);
+  if (leak) return { code: 'HX-AI-LEAK', reason: `No-leak field ${leak} present in AI response on ${where}` };
+  return null;
+}
+
 export function scoreResponse(route, res) {
   if (Array.isArray(route.status_classes) && route.status_classes.length > 0 && res.status != null) {
     const sc = Math.floor(Number(res.status) / 100) * 100;
@@ -644,6 +696,9 @@ export function scoreResponse(route, res) {
       };
     }
   }
+
+  const aiv = aiResponseViolation(route, res);
+  if (aiv) return { allow: false, hole: aiv };
 
   const klass = contentClass(res.contentType);
   if (klass !== 'json' && route.content_class !== 'json') {

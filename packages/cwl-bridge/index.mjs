@@ -1428,6 +1428,25 @@ export function attachValueShapes(seeded, mod) {
   return seeded;
 }
 
+/** RFC 0047: copy a route's declared `ai` (model, untrusted, tools, noleak) onto the matching DNA route. Declared only. */
+export function attachAi(seeded, mod) {
+  for (const r of mod?.routes || []) {
+    if (!r.ai) continue;
+    const method = String(r.method || 'GET').toUpperCase();
+    for (const d of seeded?.routes || []) {
+      if (String(d.method).toUpperCase() === method && d.path_template === r.path) {
+        d.ai = {
+          model: r.ai.model,
+          untrusted: [...(r.ai.untrusted || [])],
+          tools: (r.ai.tools || []).map((t) => ({ name: t.name, ...(t.max != null ? { max: t.max } : {}) })),
+          noleak: [...(r.ai.noleak || [])],
+        };
+      }
+    }
+  }
+  return seeded;
+}
+
 /** RFC 0048: copy declared `mcp server` tools onto the seed as `mcp` (tool -> param shapes). Declared only. */
 export function attachMcpTools(seeded, mod) {
   for (const sv of mod?.mcpServers || []) {
@@ -1708,7 +1727,9 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
   if (mod) {
     attachValueShapes(seeded, mod);
     attachMcpTools(seeded, mod);
+    attachAi(seeded, mod);
   } else {
+    if (sourceDeclaresAi(cwlPath)) for (const d of seeded?.routes || []) d.ai = { unresolved: true };
     if (sourceDeclaresMcp(cwlPath)) seeded.mcp = { unresolved: true };
     // Shapes declared but the module is unreadable: we cannot tell which routes, so every route blocks.
     if (sourceDeclaresValueShapes(cwlPath)) {
@@ -1716,6 +1737,14 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
     }
   }
   return seeded;
+}
+
+function sourceDeclaresAi(cwlPath) {
+  try {
+    return /^\s*ai\s+model\b/m.test(fs.readFileSync(cwlPath, 'utf8'));
+  } catch {
+    return true;
+  }
 }
 
 /** Unreadable source counts as declared. */
