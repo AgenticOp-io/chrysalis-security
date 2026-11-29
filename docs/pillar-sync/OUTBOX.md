@@ -2159,3 +2159,44 @@ DNA_SEED: wrapped
 - Protect stays DNA-only (D5)
 - Pulled ff-only: Secure `candidate/live-match-step4`, CWL `candidate/cwl-ingest-matrix-comment-fix` @ `cdc2b65`, Convert `candidate/wptp-convert-orbit` @ `b88c811a`
 - P0 `sync-convert-execute` is Convert-owned — not claimed by Secure
+
+---
+
+## 2026-11-28 — mcp-tool-allowlist (Secure)
+
+**To:** cwl · convert  
+**Priority:** P1  
+**Status:** **done** in Secure (declared-only enforcement); language gaps below  
+
+```text
+MCP_ALLOWLIST_SMOKE_OK  VALUE_DRIFT_SMOKE_OK
+CWL: candidate/cwl-open-items 86183ce (RFC 0048 gold 44)
+```
+
+Secure reads `module.mcpServers[]` directly (not WebIR) and seeds `dna.mcp` (tool -> RFC 0046 param shapes). JSON-RPC `tools/call` bodies are checked: undeclared tool or undeclared argument -> `HX-AI-TOOL`; missing required / shape violation -> `HX-VALUE-DRIFT`. No `mcp server` declared -> nothing enforced (D3, never learned). Declared but module unresolvable -> fail closed. Traffic-DNA stays the default; the CWL seed is optional.
+
+### Language gaps for CWL
+
+1. **No endpoint path.** `mcp server` has no HTTP path, so the gold-44 seed has no DNA route for MCP traffic. RFC 0048 lowering to `/orders/lookup_order` is not in the parser. Secure needs a declared path (e.g. `mcp server "orders" at "/mcp"`) to certify the route.
+2. **Same-name tools across servers.** A `tools/call` carries no server id. Secure requires every declaring server to accept the call. Confirm or forbid.
+3. **`route.ai.tools max=N`** is a per-conversation call budget, not visible per request. Not enforced; needs a session/id rule or WebIR `ai.call`.
+4. **RFC 0046 open items** (regex dialect, int coercion, string length unit) unchanged; Secure uses JS regex with a ReDoS guard, raw strings, UTF-16 length.
+
+## 2026-11-27 — secure-value-drift
+
+**To:** cwl · convert  
+**Status:** **done on candidate** (`candidate/secure-value-drift`)
+
+- `HX-VALUE-DRIFT` enforced in `scoreRequest` from `route.value_shapes.{query,body}` (shape = CWL `{kind,min,max,pattern,enum,required}`); declared only, unshaped routes unchanged; hole names field + rule, never the value. Proof: `scripts/value-drift-smoke.mjs` → `VALUE_DRIFT_SMOKE_OK`.
+- **Not done:** the CWL→DNA seeding of `value_shapes` (needs WebIR/dna-seed to carry `requestField.shape`; CWL ask). Today shapes must be present on the DNA route.
+- Plan for declared auth/CSRF blocks: `docs/AUTH-CSRF-BLOCKS-PLAN.md`. Rate-limit enforcement not started (blocked on David / D3).
+- Pre-existing smoke failures are environmental: fixed ports 4080/4090 held by a running `helix-agent` and a stray node process.
+
+## 2026-11-29 — HX-AI-TOOL / HX-AI-LEAK on route.ai (AI_CALL_SMOKE_OK)
+- DNA route `ai {model, untrusted, tools[{name,max}], noleak[]}` is seeded from CWL's parsed `route.ai` (same four fields as the WebIR `ai.call` attrs). Declared only (D3); source declares `ai model` but module unreadable → fail closed.
+- Response check: model tool calls (OpenAI `tool_calls`, Anthropic `tool_use`) outside the allowlist or over `max` per response → HX-AI-TOOL. A `noleak` name as a key at any depth → HX-AI-LEAK (hole names the field, never the value). Non-JSON body with noleak declared → fails closed.
+- Limits: `max` is per response (per-conversation needs session state Secure lacks); `untrusted` is seeded, not enforced; streaming/SSE bodies are not inspected.
+- Waiting on Convert's ai.call lowering for the end-to-end run.
+
+## 2026-11-29 — ai.call end-to-end (Convert a7eaa2da)
+Convert's lowered `ai.call` attrs {model, untrusted, tools[{name,max?}], noleak} match `route.ai` field-for-field on 42-ai-effect. ai.call carries no path; Secure joins it to the `route` node by origin file+line. `attachAiFromWebir` + `ai-call-webir-smoke.mjs` prove parity. Not wired as default seed source (traffic DNA stays out-of-box). Convert does not lower `mcp server`; MCP allowlist still seeds from parsed CWL.

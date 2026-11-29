@@ -46,6 +46,13 @@ const BY_CODE = {
     siem_lookups: ['debug_query', 'sqli_probe', 'unexpected_param'],
     cve_join: 'Common join: same URL + vuln scanner findings for query-injection classes (not assigned by Helix)',
   },
+  'HX-VALUE-DRIFT': {
+    family: 'shape_drift',
+    class: 'declared_value_shape',
+    mitre_attack: ['T1190', 'T1059'],
+    siem_lookups: ['machine_generated_payload', 'injection_probe', 'oversized_field'],
+    cve_join: 'Value violated a shape declared in CWL (never learned); join WAF/injection signatures on the same path',
+  },
   'HX-STATUS-DRIFT': {
     family: 'shape_drift',
     class: 'status_class',

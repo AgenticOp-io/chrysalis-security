@@ -381,6 +381,128 @@ export function diffDna(a, b) {
   };
 }
 
+const VALUE_KINDS = new Set(['string', 'int', 'bool', 'enum']);
+const VALUE_MAX_LEN = 2048;
+const VALUE_PATTERN_MAX_LEN = 256;
+// shortcut: nested-quantifier heuristic + length caps stand in for a regex engine with a timeout; upgrade to RE2 if patterns ever come from untrusted authors.
+const UNSAFE_PATTERN_RE = /\([^)]*[+*][^)]*\)\s*[+*{]/;
+
+/**
+ * Declared-shape check (CWL RFC 0046). Returns the failed rule name, or null when the value fits.
+ * Never returns or logs the value itself.
+ * @param {{ kind?: string, min?: number, max?: number, pattern?: string, enum?: unknown[] }} shape
+ * @param {unknown} v
+ */
+export function valueShapeViolation(shape, v) {
+  // Fail closed: shape data is untrusted until proven well-formed.
+  if (!shape || typeof shape !== 'object' || !VALUE_KINDS.has(shape.kind)) return 'shape-invalid';
+  for (const k of ['min', 'max']) if (shape[k] != null && !Number.isFinite(shape[k])) return 'shape-invalid';
+  if (shape.pattern != null && typeof shape.pattern !== 'string') return 'shape-invalid';
+  if (shape.kind === 'enum' && !Array.isArray(shape.enum)) return 'shape-invalid';
+  const isStr = typeof v === 'string';
+  if (shape.kind === 'enum') {
+    return (isStr || typeof v === 'number' || typeof v === 'boolean') &&
+      (shape.enum || []).some((e) => String(e) === String(v))
+      ? null
+      : 'enum';
+  }
+  if (shape.kind === 'bool') {
+    return v === true || v === false || (isStr && /^(true|false|0|1)$/.test(v)) ? null : 'bool';
+  }
+  if (shape.kind === 'int') {
+    const ok = (typeof v === 'number' && Number.isInteger(v)) || (isStr && /^-?\d{1,15}$/.test(v));
+    if (!ok) return 'int';
+    const n = Number(v);
+    if (shape.min != null && n < shape.min) return 'min';
+    if (shape.max != null && n > shape.max) return 'max';
+    return null;
+  }
+  if (!isStr) return 'type';
+  if (v.length > VALUE_MAX_LEN) return 'max';
+  if (shape.min != null && v.length < shape.min) return 'min';
+  if (shape.max != null && v.length > shape.max) return 'max';
+  if (shape.pattern != null) {
+    if (shape.pattern.length > VALUE_PATTERN_MAX_LEN || UNSAFE_PATTERN_RE.test(shape.pattern)) return 'pattern-unsafe';
+    let re;
+    try {
+      re = new RegExp(`^(?:${shape.pattern})$`);
+    } catch {
+      return 'pattern-invalid';
+    }
+    if (!re.test(v)) return 'pattern';
+  }
+  return null;
+}
+
+/** HX-VALUE-DRIFT: first declared-shape violation as `where.name rule`, else null. Shapes come from DNA only. */
+function valueDriftReason(route, req) {
+  const vs = route.value_shapes;
+  if (!vs || typeof vs !== 'object') return null;
+  if (vs.unresolved) return 'shapes unresolved';
+  if (vs.query && Object.keys(vs.query).length) {
+    const q = req.query != null ? req.query : String(req.path || '').split('?')[1] || '';
+    const params = typeof q === 'string' ? new URLSearchParams(q) : null;
+    for (const [name, shape] of Object.entries(vs.query)) {
+      const vals = params ? params.getAll(name) : [].concat(q[name] ?? []);
+      if (!vals.length) {
+        if (shape.required) return `query.${name} required`;
+        continue;
+      }
+      for (const v of vals) {
+        const rule = valueShapeViolation(shape, v);
+        if (rule) return `query.${name} ${rule}`;
+      }
+    }
+  }
+  if (vs.body && Object.keys(vs.body).length && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    for (const [name, shape] of Object.entries(vs.body)) {
+      if (!Object.hasOwn(req.body, name)) {
+        if (shape.required) return `body.${name} required`;
+        continue;
+      }
+      const rule = valueShapeViolation(shape, req.body[name]);
+      if (rule) return `body.${name} ${rule}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * HX-AI-TOOL / HX-VALUE-DRIFT for MCP `tools/call` (RFC 0048). Declared allowlist only (D3): `dna.mcp` comes from CWL.
+ * Unknown tool or undeclared argument -> HX-AI-TOOL; shape violation -> HX-VALUE-DRIFT.
+ * A name declared by several servers must satisfy every declaration (the call carries no server id).
+ */
+function mcpToolViolation(dna, body) {
+  const mcp = dna.mcp;
+  if (!mcp || typeof mcp !== 'object' || !body || typeof body !== 'object') return null;
+  for (const msg of Array.isArray(body) ? body : [body]) {
+    if (!msg || msg.method !== 'tools/call') continue;
+    if (mcp.unresolved) return { code: 'HX-AI-TOOL', reason: 'MCP tool declarations unresolved' };
+    const p = msg.params;
+    const name = p && typeof p === 'object' ? p.name : undefined;
+    const decls = [];
+    for (const sv of mcp.servers || []) for (const t of sv.tools || []) if (t.name === name) decls.push(t);
+    if (typeof name !== 'string' || !decls.length) return { code: 'HX-AI-TOOL', reason: 'MCP tool not declared' };
+    const args = p.arguments == null ? {} : p.arguments;
+    if (typeof args !== 'object' || Array.isArray(args)) return { code: 'HX-VALUE-DRIFT', reason: `MCP tool ${name}: arguments not an object` };
+    for (const t of decls) {
+      const params = t.params || {};
+      for (const k of Object.keys(args)) {
+        if (!Object.hasOwn(params, k)) return { code: 'HX-AI-TOOL', reason: `MCP tool ${name}: undeclared argument ${k}` };
+      }
+      for (const [k, shape] of Object.entries(params)) {
+        if (!Object.hasOwn(args, k)) {
+          if (shape && shape.required) return { code: 'HX-VALUE-DRIFT', reason: `MCP tool ${name}: ${k} required` };
+          continue;
+        }
+        const rule = valueShapeViolation(shape, args[k]);
+        if (rule) return { code: 'HX-VALUE-DRIFT', reason: `MCP tool ${name}: ${k} ${rule}` };
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Request-time check: route in DNA? Optional query-name + JSON request-key fingerprints.
  * @param {AppDna|null|undefined} dna
@@ -453,6 +575,18 @@ export function scoreRequest(dna, req) {
       }
     }
   }
+  const mv = mcpToolViolation(dna, req.body);
+  if (mv) {
+    return { allow: false, hole: { code: mv.code, reason: `${mv.reason} on ${route.method} ${route.path_template}` }, route };
+  }
+  const vd = valueDriftReason(route, req);
+  if (vd) {
+    return {
+      allow: false,
+      hole: { code: 'HX-VALUE-DRIFT', reason: `Declared value shape violated on ${route.method} ${route.path_template}: ${vd}` },
+      route,
+    };
+  }
   return { allow: true, hole: null, route };
 }
 
@@ -461,6 +595,58 @@ export function scoreRequest(dna, req) {
  * @param {DnaRoute} route
  * @param {{ contentType?: string, body?: unknown, status?: number }} res
  */
+/** Tool names the model is asking to call in a response (OpenAI tool_calls, Anthropic tool_use). */
+function responseToolCalls(body) {
+  const out = [];
+  const walk = (v, d) => {
+    if (!v || typeof v !== 'object' || d > 6) return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, d + 1));
+    if (Array.isArray(v.tool_calls)) for (const c of v.tool_calls) out.push(c?.function?.name ?? c?.name);
+    if (v.type === 'tool_use') out.push(v.name);
+    for (const x of Object.values(v)) walk(x, d + 1);
+  };
+  walk(body, 0);
+  return out;
+}
+
+function hasKeyDeep(v, names, d = 0) {
+  if (!v || typeof v !== 'object' || d > 12) return null;
+  for (const [k, x] of Object.entries(v)) {
+    if (!Array.isArray(v) && names.includes(k)) return k;
+    const hit = hasKeyDeep(x, names, d + 1);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
+ * RFC 0047 ai.call on a response. Declared only (D3): `route.ai` comes from CWL.
+ * HX-AI-TOOL: model asks for a tool outside the allowlist (or past its per-response max).
+ * HX-AI-LEAK: a noleak field name appears as a key anywhere in the JSON. Holes name the field, never its value.
+ */
+function aiResponseViolation(route, res) {
+  const ai = route.ai;
+  if (!ai || typeof ai !== 'object') return null;
+  const where = `${route.method} ${route.path_template}`;
+  if (ai.unresolved) return { code: 'HX-AI-TOOL', reason: `AI declarations unresolved on ${where}` };
+  const body = res.body;
+  if (body == null || typeof body !== 'object') {
+    // Cannot inspect: fail closed when a leak rule exists.
+    return ai.noleak?.length ? { code: 'HX-AI-LEAK', reason: `AI response on ${where} not inspectable JSON` } : null;
+  }
+  const allow = new Map((ai.tools || []).map((t) => [t.name, t.max]));
+  const used = new Map();
+  for (const name of responseToolCalls(body)) {
+    if (typeof name !== 'string' || !allow.has(name)) return { code: 'HX-AI-TOOL', reason: `Model tool not declared on ${where}: ${String(name)}` };
+    used.set(name, (used.get(name) || 0) + 1);
+    const max = allow.get(name);
+    if (max != null && used.get(name) > max) return { code: 'HX-AI-TOOL', reason: `Model tool ${name} over max=${max} on ${where}` };
+  }
+  const leak = hasKeyDeep(body, ai.noleak || []);
+  if (leak) return { code: 'HX-AI-LEAK', reason: `No-leak field ${leak} present in AI response on ${where}` };
+  return null;
+}
+
 export function scoreResponse(route, res) {
   if (Array.isArray(route.status_classes) && route.status_classes.length > 0 && res.status != null) {
     const sc = Math.floor(Number(res.status) / 100) * 100;
@@ -510,6 +696,9 @@ export function scoreResponse(route, res) {
       };
     }
   }
+
+  const aiv = aiResponseViolation(route, res);
+  if (aiv) return { allow: false, hole: aiv };
 
   const klass = contentClass(res.contentType);
   if (klass !== 'json' && route.content_class !== 'json') {
@@ -1535,6 +1724,8 @@ const TRIAGE_DRIFT_CODES = new Set([
   'HX-SCHEMA-DRIFT',
   'HX-REQUEST-SCHEMA-DRIFT',
   'HX-QUERY-SCHEMA-DRIFT',
+  'HX-VALUE-DRIFT',
+  'HX-AI-TOOL',
   'HX-STATUS-DRIFT',
   'HX-CONTENT-CLASS-DRIFT',
   'HX-COOKIE-DRIFT',

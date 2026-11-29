@@ -1410,6 +1410,81 @@ export function annotateSeedWithGenomeFacts(seeded, mod) {
 }
 
 /**
+ * RFC 0046: copy CWL-declared value shapes (parsed-module `route.valueShapes`, the same objects
+ * lowered to WebIR `request.field.shape`) onto matching seeded DNA routes as `value_shapes`.
+ * Shapes are copied verbatim; dna-core validates them at enforcement and fails closed.
+ */
+export function attachValueShapes(seeded, mod) {
+  for (const r of mod?.routes || []) {
+    const vs = r.valueShapes;
+    if (!vs || (!Object.keys(vs.query || {}).length && !Object.keys(vs.body || {}).length)) continue;
+    const method = String(r.method || 'GET').toUpperCase();
+    for (const d of seeded?.routes || []) {
+      if (String(d.method).toUpperCase() === method && d.path_template === r.path) {
+        d.value_shapes = { query: { ...vs.query }, body: { ...vs.body } };
+      }
+    }
+  }
+  return seeded;
+}
+
+/** RFC 0047: copy a route's declared `ai` (model, untrusted, tools, noleak) onto the matching DNA route. Declared only. */
+export function attachAi(seeded, mod) {
+  for (const r of mod?.routes || []) {
+    if (!r.ai) continue;
+    const method = String(r.method || 'GET').toUpperCase();
+    for (const d of seeded?.routes || []) {
+      if (String(d.method).toUpperCase() === method && d.path_template === r.path) {
+        d.ai = {
+          model: r.ai.model,
+          untrusted: [...(r.ai.untrusted || [])],
+          tools: (r.ai.tools || []).map((t) => ({ name: t.name, ...(t.max != null ? { max: t.max } : {}) })),
+          noleak: [...(r.ai.noleak || [])],
+        };
+      }
+    }
+  }
+  return seeded;
+}
+
+/** RFC 0047: same as attachAi but from a lowered WebIR snapshot (ai.call attrs); joins route to ai.call on origin file+line. */
+export function attachAiFromWebir(seeded, snap) {
+  const nodes = snap?.nodes || [];
+  const key = (n) => n.origin && `${n.origin.file}:${n.origin.line}`;
+  const calls = new Map(nodes.filter((n) => n.op === 'ai.call').map((n) => [key(n), n.attrs]));
+  for (const n of nodes) {
+    const a = n.op === 'route' && calls.get(key(n));
+    if (!a) continue;
+    for (const d of seeded?.routes || []) {
+      if (String(d.method).toUpperCase() === String(n.attrs.method || 'GET').toUpperCase() && d.path_template === n.attrs.path) {
+        d.ai = { model: a.model, untrusted: [...(a.untrusted || [])], tools: (a.tools || []).map((t) => ({ ...t })), noleak: [...(a.noleak || [])] };
+      }
+    }
+  }
+  return seeded;
+}
+
+/** RFC 0048: copy declared `mcp server` tools onto the seed as `mcp` (tool -> param shapes). Declared only. */
+export function attachMcpTools(seeded, mod) {
+  for (const sv of mod?.mcpServers || []) {
+    const path = sv.at || '/mcp'; // RFC 0048 default
+    if (!seeded.routes.some((r) => r.method === 'POST' && r.path_template === path)) {
+      seeded.routes.push({ host: 'default', method: 'POST', path_template: path, content_class: 'json', status_classes: [] });
+    }
+  }
+  const servers = (mod?.mcpServers || []).map((sv) => ({
+    id: sv.id,
+    at: sv.at || '/mcp',
+    tools: (sv.tools || []).map((t) => ({
+      name: t.name,
+      params: Object.fromEntries((t.params || []).map((p) => [p.name, { ...p.shape }])),
+    })),
+  }));
+  if (servers.length) seeded.mcp = { servers };
+  return seeded;
+}
+
+/**
  * Declared upstream forwards from the genome — operator egress input, not enforcement.
  * Helix scores inbound requests; it does not proxy or filter egress today.
  * @param {{ bridge?: { annotations?: object[] } }} seed
@@ -1653,15 +1728,58 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
     }
   }
 
-  if (opts.genomeFacts !== false && seeded?.bridge) {
+  let mod = null;
+  try {
+    mod = await resolveCwlModuleForPath(cwlPath, { cwlRoot: opts.cwlRoot });
+  } catch {
+    /* handled below: annotations skip, value shapes fail closed */
+  }
+  if (mod && opts.genomeFacts !== false && seeded?.bridge) {
     try {
-      const mod = await resolveCwlModuleForPath(cwlPath, { cwlRoot: opts.cwlRoot });
       annotateSeedWithGenomeFacts(seeded, mod);
     } catch {
       /* annotations are additive — a parse-path miss must not fail the seed */
     }
   }
+  if (mod) {
+    attachValueShapes(seeded, mod);
+    attachMcpTools(seeded, mod);
+    attachAi(seeded, mod);
+  } else {
+    if (sourceDeclaresAi(cwlPath)) for (const d of seeded?.routes || []) d.ai = { unresolved: true };
+    if (sourceDeclaresMcp(cwlPath)) seeded.mcp = { unresolved: true };
+    // Shapes declared but the module is unreadable: we cannot tell which routes, so every route blocks.
+    if (sourceDeclaresValueShapes(cwlPath)) {
+      for (const d of seeded?.routes || []) d.value_shapes = { unresolved: true };
+    }
+  }
   return seeded;
+}
+
+function sourceDeclaresAi(cwlPath) {
+  try {
+    return /^\s*ai\s+model\b/m.test(fs.readFileSync(cwlPath, 'utf8'));
+  } catch {
+    return true;
+  }
+}
+
+/** Unreadable source counts as declared. */
+function sourceDeclaresMcp(cwlPath) {
+  try {
+    return /^\s*mcp\s+server\b/m.test(fs.readFileSync(cwlPath, 'utf8'));
+  } catch {
+    return true;
+  }
+}
+
+/** Cheap text check for `query x:` / `body x:` declarations; unreadable source counts as declared. */
+function sourceDeclaresValueShapes(cwlPath) {
+  try {
+    return /^\s*(query|body)\s+\w+\s*:/m.test(fs.readFileSync(cwlPath, 'utf8'));
+  } catch {
+    return true;
+  }
 }
 
 /**
