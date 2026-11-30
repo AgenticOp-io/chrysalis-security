@@ -620,6 +620,27 @@ function hasKeyDeep(v, names, d = 0) {
 }
 
 /**
+ * Value scan: string values that (a) contain a marked secret from `ai.marked` (canary literals; not seeded from CWL yet),
+ * or (b) embed a noleak field as `name: x` / `name=x` / `"name":` text (e.g. model prose or stringified JSON).
+ * shortcut: an unmarked secret value under an innocuous key is undetectable; upgrade needs a CWL way to mark values.
+ * Returns the noleak name, or "marked value" — never the value itself.
+ */
+function hasValueLeak(v, ai, d = 0) {
+  const names = ai.noleak || [];
+  const marked = ai.marked || [];
+  if (typeof v === 'string') {
+    if (marked.some((m) => m && v.includes(m))) return 'marked value';
+    return names.find((n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']?\\s*[:=]`).test(v)) || null;
+  }
+  if (!v || typeof v !== 'object' || d > 12) return null;
+  for (const x of Object.values(v)) {
+    const hit = hasValueLeak(x, ai, d + 1);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
  * RFC 0047 ai.call on a response. Declared only (D3): `route.ai` comes from CWL.
  * HX-AI-TOOL: model asks for a tool outside the allowlist (or past its per-response max).
  * HX-AI-LEAK: a noleak field name appears as a key anywhere in the JSON. Holes name the field, never its value.
@@ -642,7 +663,7 @@ function aiResponseViolation(route, res) {
     const max = allow.get(name);
     if (max != null && used.get(name) > max) return { code: 'HX-AI-TOOL', reason: `Model tool ${name} over max=${max} on ${where}` };
   }
-  const leak = hasKeyDeep(body, ai.noleak || []);
+  const leak = hasKeyDeep(body, ai.noleak || []) || hasValueLeak(body, ai);
   if (leak) return { code: 'HX-AI-LEAK', reason: `No-leak field ${leak} present in AI response on ${where}` };
   return null;
 }

@@ -2200,3 +2200,8 @@ Secure reads `module.mcpServers[]` directly (not WebIR) and seeds `dna.mcp` (too
 
 ## 2026-11-29 — ai.call end-to-end (Convert a7eaa2da)
 Convert's lowered `ai.call` attrs {model, untrusted, tools[{name,max?}], noleak} match `route.ai` field-for-field on 42-ai-effect. ai.call carries no path; Secure joins it to the `route` node by origin file+line. `attachAiFromWebir` + `ai-call-webir-smoke.mjs` prove parity. Not wired as default seed source (traffic DNA stays out-of-box). Convert does not lower `mcp server`; MCP allowlist still seeds from parsed CWL.
+
+## 2026-11-29 — HX-AI-LEAK value scan + smoke port guard
+- HX-AI-LEAK now also scans string values: a noleak name embedded as `name: x` / `name=x` / `"name":` (prose, stringified JSON), or a literal from `route.ai.marked` (canary strings; DNA-only, **not** seeded from CWL). Proof: `ai-call-smoke.mjs`.
+- **Gap:** a secret value under an innocuous key, with no marker, is undetectable. Closing it needs CWL to let a route mark values (CWL ask; not done here).
+- `smoke.mjs` and `host-smoke.mjs` now exit 2 with `PORT_BUSY: <port>` if 4080/4090 are held, instead of failing mysteriously.

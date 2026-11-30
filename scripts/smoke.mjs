@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { assertPortsFree } from './lib-ports-free.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -100,6 +101,7 @@ process.on('exit', cleanup);
 process.on('SIGINT', () => { cleanup(); process.exit(130); });
 
 async function main() {
+  await assertPortsFree();
   console.log('=== Helix smoke: start demo-api ===');
   start(process.execPath, ['fixtures/demo-api/server.mjs'], { PORT: '4090' });
   await waitPort(4090);

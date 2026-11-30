@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { assertPortsFree } from './lib-ports-free.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -84,6 +85,7 @@ function cleanup() {
 process.on('exit', cleanup);
 
 async function main() {
+  await assertPortsFree();
   console.log('=== host-smoke: app on localhost, agent on public listen ===');
   start(['fixtures/demo-api/server.mjs'], { PORT: '4090' });
   await waitPort(4090);
