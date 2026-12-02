@@ -53,6 +53,27 @@ const BY_CODE = {
     siem_lookups: ['machine_generated_payload', 'injection_probe', 'oversized_field'],
     cve_join: 'Value violated a shape declared in CWL (never learned); join WAF/injection signatures on the same path',
   },
+  'HX-AUTH': {
+    family: 'access_control',
+    class: 'auth_missing',
+    mitre_attack: ['T1078', 'T1190'],
+    siem_lookups: ['unauthenticated_access', 'session_probe'],
+    cve_join: 'auth.require declared in CWL (never learned); request lacked the named session cookie',
+  },
+  'HX-CSRF': {
+    family: 'access_control',
+    class: 'csrf_token',
+    mitre_attack: ['T1185', 'T1190'],
+    siem_lookups: ['csrf_attempt', 'cross_site_post'],
+    cve_join: 'csrf.verify declared in CWL; token absent (csrf.missing) or not equal to the cookie (csrf.mismatch)',
+  },
+  'HX-RATE': {
+    family: 'abuse',
+    class: 'rate_limit',
+    mitre_attack: ['T1110', 'T1499'],
+    siem_lookups: ['brute_force', 'scraping', 'request_flood'],
+    cve_join: 'rate.limit declared in CWL (a number the author wrote, not a learned baseline)',
+  },
   'HX-STATUS-DRIFT': {
     family: 'shape_drift',
     class: 'status_class',

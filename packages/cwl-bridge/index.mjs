@@ -1695,6 +1695,36 @@ export function buildCookiePurposeMap(seed) {
  * @param {string} cwlPath
  * @param {object} [opts]
  */
+/** RFC 0049/0050 facts via `<cwl>/enforce` else the pillar file. Consumed as-is, never re-derived. */
+async function loadCwlEnforce(cwlRoot) {
+  if (!cwlRoot && !process.env.CHRYSALIS_CWL_ROOT) {
+    for (const name of CWL_PKG_NAMES) {
+      try {
+        return await import(`${name}/enforce`);
+      } catch {
+        /* try next */
+      }
+    }
+  }
+  const f = path.join(resolveCwlRoot(cwlRoot), 'scripts', 'hub-ingest', 'cwl-enforce.mjs');
+  if (!fs.existsSync(f)) throw new Error(`CWL enforce facts not found under ${f}`);
+  return import(pathToFileUrl(f));
+}
+
+/** Copy declared enforce facts onto routes as `enforce`; fact holes (e.g. auth-cookie-unnamed) go to `seeded.enforce_holes`, reported only. */
+export async function attachEnforce(seeded, mod, cwlRoot) {
+  const { cwlEnforcementFacts } = await loadCwlEnforce(cwlRoot);
+  const holes = [];
+  for (const f of cwlEnforcementFacts(mod).routes) {
+    if (f.holes.length) holes.push({ method: f.method, path: f.path, holes: f.holes });
+    const d = (seeded?.routes || []).find((r) => String(r.method).toUpperCase() === f.method && r.path_template === f.path);
+    // a fact with no cookie name is a hole, not a rule: nothing to enforce
+    const e = { auth: f.auth?.cookie ? f.auth : null, csrf: f.csrf?.cookie ? f.csrf : null, rate: f.rate };
+    if (d && (e.auth || e.csrf || e.rate)) d.enforce = e;
+  }
+  if (holes.length) seeded.enforce_holes = holes;
+  return seeded;
+}
 export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
   const seed = await loadCwlDnaSeed();
   const profilePath = resolveDeployProfilePath(cwlPath, opts.deployProfile);
@@ -1745,6 +1775,7 @@ export async function seedDnaFromCwlFile(cwlPath, opts = {}) {
     attachValueShapes(seeded, mod);
     attachMcpTools(seeded, mod);
     attachAi(seeded, mod);
+    await attachEnforce(seeded, mod, opts.cwlRoot);
   } else {
     if (sourceDeclaresAi(cwlPath)) for (const d of seeded?.routes || []) d.ai = { unresolved: true };
     if (sourceDeclaresMcp(cwlPath)) seeded.mcp = { unresolved: true };

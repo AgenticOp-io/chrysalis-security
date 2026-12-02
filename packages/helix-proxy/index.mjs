@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   scoreRequest,
+  createRateState,
   scoreResponse,
   pathTemplate,
   contentClass,
@@ -220,6 +221,7 @@ export function createHelixProxy(opts) {
 
   let dna = loadDna(opts.dnaPath, verifyOpts);
   let runtimeMode = opts.mode;
+  const rateState = createRateState();
   // Ops overlay (optional): credential surfaces get louder holes. Absent ⇒ all holes normal.
   const sensitivity = opts.sensitivity || loadSensitivityMap(opts.sensitivityPath);
   const cookiePurposes = opts.cookiePurposes || loadCookiePurposeMap(opts.cookiePurposePath);
@@ -804,6 +806,10 @@ export function createHelixProxy(opts) {
         host,
         contentType: reqCt,
         body: requestBody,
+        headers: req.headers,
+        ip: req.socket?.remoteAddress,
+        rateState,
+        form: /urlencoded/i.test(reqCt) ? Object.fromEntries(new URLSearchParams(raw.toString('utf8'))) : undefined,
         query: pathWithQuery.includes('?') ? pathWithQuery.slice(pathWithQuery.indexOf('?')) : '',
       });
       if (!verdict.allow) {
@@ -811,7 +817,7 @@ export function createHelixProxy(opts) {
         if (runtimeMode === 'shadow') {
           res.setHeader('x-helix-shadow-hole', verdict.hole.code);
         } else {
-          writeHole(res, req, 403, verdict.hole);
+          writeHole(res, req, verdict.hole.code === 'HX-RATE' ? 429 : 403, verdict.hole);
           return;
         }
       }

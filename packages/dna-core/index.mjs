@@ -504,6 +504,62 @@ function mcpToolViolation(dna, body) {
 }
 
 /**
+ * Declared enforcement (CWL RFC 0049/0050). `route.enforce` = facts from cwlEnforcementFacts, seeded by cwl-bridge. Never learned.
+ * Order: rate, auth, csrf. Reasons name the reject code only, never a cookie or token value.
+ * shortcut: auth checks that the named session cookie is present and non-empty; the host's session store (liveness) is not consulted. Upgrade: a host lookup hook.
+ * shortcut: csrf reads header x-csrf-token or an urlencoded `csrf` field (req.form); multipart bodies are not parsed (missing -> csrf.missing).
+ */
+export function createRateState() {
+  return new Map();
+}
+function cookieValue(headers, name) {
+  for (const part of String(headers?.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return '';
+}
+function timingEq(a, b) {
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function rateExceeded(route, r, req) {
+  const state = req.rateState;
+  if (!state || !r) return false;
+  const h = req.headers || {};
+  let key = req.ip || 'unknown';
+  if (r.by === 'session') key = cookieValue(h, req.sessionCookie || route.enforce?.auth?.cookie || 'sid') || key;
+  else if (r.by === 'header') key = h[String(r.header).toLowerCase()] || key;
+  const id = `${route.method} ${route.path_template}\0${key}`;
+  const now = req.now ?? Date.now();
+  let c = state.get(id);
+  if (!c || now - c.win >= r.windowSeconds * 1000) c = { win: now, n: 0, sec: now, sn: 0 };
+  if (now - c.sec >= 1000) { c.sec = now; c.sn = 0; }
+  c.n += 1; c.sn += 1;
+  // shortcut: in-memory, per-process, fixed window; at most 10000 live keys (expired swept, then oldest dropped). Upgrade: shared store for multi-replica.
+  if (!state.has(id) && state.size >= 10000) {
+    for (const [k, v] of state) if (now - v.win >= 60000) state.delete(k);
+    if (state.size >= 10000) state.delete(state.keys().next().value);
+  }
+  state.set(id, c);
+  return c.n > r.rpm || c.sn > r.burst;
+}
+export function enforceViolation(route, req) {
+  const e = route.enforce;
+  if (!e) return null;
+  const where = `${route.method} ${route.path_template}`;
+  if (rateExceeded(route, e.rate, req)) return { code: 'HX-RATE', reject: 'rate.exceeded', reason: `rate.exceeded on ${where}` };
+  const h = req.headers || {};
+  if (e.auth?.cookie && !cookieValue(h, e.auth.cookie)) return { code: 'HX-AUTH', reject: 'auth.missing', reason: `auth.missing on ${where}` };
+  if (e.csrf?.cookie) {
+    const c = cookieValue(h, e.csrf.cookie);
+    const tok = String(h['x-csrf-token'] || req.form?.csrf || '');
+    if (!c || !tok) return { code: 'HX-CSRF', reject: 'csrf.missing', reason: `csrf.missing on ${where}` };
+    if (!timingEq(c, tok)) return { code: 'HX-CSRF', reject: 'csrf.mismatch', reason: `csrf.mismatch on ${where}` };
+  }
+  return null;
+}
+/**
  * Request-time check: route in DNA? Optional query-name + JSON request-key fingerprints.
  * @param {AppDna|null|undefined} dna
  * @param {{ method?: string, path?: string, host?: string, contentType?: string, body?: unknown, query?: string|Record<string, unknown>|null }} req
@@ -545,6 +601,8 @@ export function scoreRequest(dna, req) {
       },
     };
   }
+  const ev = enforceViolation(route, req);
+  if (ev) return { allow: false, hole: { code: ev.code, reason: ev.reason }, route };
   if (route.query_key_fingerprint != null) {
     const qSrc = req.query != null ? req.query : req.path;
     const qfp = queryKeyFingerprint(qSrc);
