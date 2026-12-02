@@ -97,7 +97,7 @@ async function main() {
     MODE: 'learn',
     OBSERVE: observePath,
   });
-  await sleep(400);
+  await waitPort(4080);
   await get(4080, '/api/health');
   await get(4080, '/api/items');
 
@@ -117,7 +117,7 @@ async function main() {
     MODE: 'enforce',
     DNA: certPath,
   });
-  await sleep(400);
+  await waitPort(4080);
 
   const ok = await get(4080, '/api/health');
   if (ok.status !== 200) throw new Error(`health ${ok.status}`);

@@ -3,6 +3,7 @@
  * Prove request JSON key DNA: learn POST shape → drifted keys → HX-REQUEST-SCHEMA-DRIFT.
  * Also proves /__helix/healthz and SIEM_LOG hole events.
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -114,7 +115,7 @@ start([path.join(root, 'fixtures/demo-api/server.mjs')], {
   PORT: String(apiPort),
   HOST: '127.0.0.1',
 });
-await sleep(300);
+await waitTcp(apiPort);
 
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),

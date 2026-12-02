@@ -9,6 +9,7 @@
  * Pack: test:dna · gce-smoke (already wired)
  * D5: DNA-only (no CWL required).
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -179,7 +180,7 @@ async function main() {
     HELIX_DNA_KEY_ID: KEY_ID,
     HELIX_DNA_REQUIRE: '1',
   });
-  await sleep(500);
+  await Promise.race([new Promise((r) => unsignedProxy.once('exit', r)), waitTcp(4088).catch(() => {})]);
   let unsignedRefused = false;
   try {
     await get(4088, '/api/health');
@@ -277,7 +278,7 @@ async function main() {
     HELIX_DNA_KEY: SECRET,
     HELIX_DNA_REQUIRE: '1',
   });
-  await sleep(500);
+  await Promise.race([new Promise((r) => badProxy.once('exit', r)), waitTcp(4087).catch(() => {})]);
   let refused = false;
   try {
     await get(4087, '/api/health');

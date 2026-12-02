@@ -3,6 +3,7 @@
  * Optional TLS terminate smoke — generates ephemeral cert, serves https Helix.
  * Token: TLS_SMOKE_OK (or TLS_SMOKE_SKIP if openssl absent)
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,7 +63,7 @@ start([path.join(root, 'fixtures/demo-api/server.mjs')], {
   PORT: String(apiPort),
   HOST: '127.0.0.1',
 });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
@@ -71,7 +72,7 @@ start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   HELIX_TLS_CERT: certPath,
   HELIX_TLS_KEY: keyPath,
 });
-await sleep(500);
+await waitTcp(helixPort);
 
 const ok = await new Promise((resolve) => {
   https

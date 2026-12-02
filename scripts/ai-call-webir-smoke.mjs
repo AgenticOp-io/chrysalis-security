@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { deepStrictEqual } from 'node:assert';
 import { seedDnaFromCwlFile, attachAiFromWebir, resolveCwlRoot } from '../packages/cwl-bridge/index.mjs';
 
-const exp = resolve('../chrysalis-convert/scripts/hub-ingest/export-cwl-webir.mjs');
+const exp = resolve(process.env.CHRYSALIS_CONVERT_ROOT || '../chrysalis-convert', 'scripts/hub-ingest/export-cwl-webir.mjs');
 if (!existsSync(exp)) { console.log('AI_CALL_WEBIR_SMOKE_SKIP convert not found'); process.exit(0); }
 const { exportCwlFileToWebirJson } = await import(pathToFileURL(exp).href);
 const file = join(resolveCwlRoot(), 'fixtures/language-gold/42-ai-effect/routes.cwl');

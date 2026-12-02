@@ -4,6 +4,7 @@
  * Also proves proxy SIEM path for query holes.
  * Token: QUERY_DRIFT_SMOKE_OK
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -95,14 +96,14 @@ const certPath = path.join(dataDir, 'certified.dna.json');
 const siemPath = path.join(dataDir, 'siem.ndjson');
 
 start([path.join(root, 'fixtures/demo-api/server.mjs')], { PORT: String(apiPort), HOST: '127.0.0.1' });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
   MODE: 'learn',
   OBSERVE: observePath,
 });
-await sleep(400);
+await waitTcp(helixPort);
 await req(helixPort, 'GET', '/api/items?page=1');
 await sleep(200);
 for (const c of kids.splice(0)) {
@@ -125,7 +126,7 @@ fs.writeFileSync(certPath, JSON.stringify(learned, null, 2));
 assert(learned.routes.find((r) => r.path_template === '/api/items')?.query_key_fingerprint === 'page', 'proxy learned page');
 
 start([path.join(root, 'fixtures/demo-api/server.mjs')], { PORT: String(apiPort), HOST: '127.0.0.1' });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
@@ -133,7 +134,7 @@ start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   DNA: certPath,
   SIEM_LOG: siemPath,
 });
-await sleep(400);
+await waitTcp(helixPort);
 
 const blocked = await req(helixPort, 'GET', '/api/items?page=1&debug=1');
 assert(blocked.status === 403, `expected 403 got ${blocked.status}`);

@@ -3,6 +3,7 @@
  * Desk behind Helix — ops console (sites + tickets + session) → learn → promote → enforce.
  * Tokens: DESK_UP_OK · DESK_LEARN_OK · DESK_ENFORCE_OK · DESK_SMOKE_OK
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -178,7 +179,7 @@ await run([
 ]);
 
 cleanup();
-await sleep(400);
+await waitTcp(helixPort);
 
 start([path.join(root, 'fixtures/desk/server.mjs')], {
   PORT: String(deskPort),

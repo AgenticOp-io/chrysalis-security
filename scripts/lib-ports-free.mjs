@@ -14,3 +14,31 @@ export async function assertPortsFree(ports = [4080, 4090]) {
     }
   }
 }
+
+/** Resolve once something accepts TCP on 127.0.0.1:port (replaces fixed post-spawn sleeps, which race on slow starts). */
+export async function waitTcp(port, tries = 100) {
+  for (let i = 0; i < tries; i++) {
+    const up = await new Promise((resolve) => {
+      const s = net.connect(port, '127.0.0.1');
+      s.once('connect', () => { s.destroy(); resolve(true); });
+      s.once('error', () => resolve(false));
+    });
+    if (up) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`port ${port} never came up`);
+}
+
+/** Resolve once nothing accepts TCP on 127.0.0.1:port (a killed child may still hold the port briefly). */
+export async function waitFree(port, tries = 100) {
+  for (let i = 0; i < tries; i++) {
+    const up = await new Promise((resolve) => {
+      const s = net.connect(port, '127.0.0.1');
+      s.once('connect', () => { s.destroy(); resolve(true); });
+      s.once('error', () => resolve(false));
+    });
+    if (!up) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`port ${port} never freed`);
+}

@@ -3,6 +3,7 @@
  * Mode B bridge spike: app on localhost, helix-bridge on public listen,
  * learn → promote → enforce (same DNA path as Mode A, placement=bridge).
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,7 +94,7 @@ async function main() {
     MODE: 'learn',
     OBSERVE: observePath,
   });
-  await sleep(400);
+  await waitTcp(4088);
   await get(4088, '/api/health');
   await get(4088, '/api/items');
   await sleep(200);
@@ -114,7 +115,7 @@ async function main() {
     MODE: 'enforce',
     DNA: certPath,
   });
-  await sleep(400);
+  await waitTcp(4088);
 
   const ok = await get(4088, '/api/health');
   if (ok.status !== 200) throw new Error(`health ${ok.status}`);

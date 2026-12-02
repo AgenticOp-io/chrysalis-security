@@ -3,6 +3,7 @@
  * Promote without downtime: enforce with DNA A → rewrite file → POST /__helix/reload → DNA B.
  * Token: RELOAD_SMOKE_OK
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -94,14 +95,14 @@ fs.writeFileSync(certPath, JSON.stringify(dnaA, null, 2));
 const apiPort = 4188;
 const helixPort = 4189;
 start([path.join(root, 'fixtures/demo-api/server.mjs')], { PORT: String(apiPort), HOST: '127.0.0.1' });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
   MODE: 'enforce',
   DNA: certPath,
 });
-await sleep(400);
+await waitTcp(helixPort);
 
 const health = await req(helixPort, 'GET', '/api/health');
 assert(health.status === 200, 'health allow under DNA A');
