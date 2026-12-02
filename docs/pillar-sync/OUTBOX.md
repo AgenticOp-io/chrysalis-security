@@ -2205,3 +2205,9 @@ Convert's lowered `ai.call` attrs {model, untrusted, tools[{name,max?}], noleak}
 - HX-AI-LEAK now also scans string values: a noleak name embedded as `name: x` / `name=x` / `"name":` (prose, stringified JSON), or a literal from `route.ai.marked` (canary strings; DNA-only, **not** seeded from CWL). Proof: `ai-call-smoke.mjs`.
 - **Gap:** a secret value under an innocuous key, with no marker, is undetectable. Closing it needs CWL to let a route mark values (CWL ask; not done here).
 - `smoke.mjs` and `host-smoke.mjs` now exit 2 with `PORT_BUSY: <port>` if 4080/4090 are held, instead of failing mysteriously.
+
+## 2026-12-01 — HX-AUTH / HX-CSRF / HX-RATE enforce CWL RFC 0049/0050 (ENFORCE_SMOKE_OK)
+- `cwl-bridge` `attachEnforce` consumes `cwlEnforcementFacts` (not re-derived) and seeds `route.enforce`; fact holes (`auth-cookie-unnamed` etc.) go to `seed.enforce_holes`, reported only, nothing enforced.
+- `dna-core` `enforceViolation` (inside `scoreRequest`, before drift checks): order rate → auth → csrf. Holes `HX-RATE` (429, `rate.exceeded`), `HX-AUTH` (`auth.missing`), `HX-CSRF` (`csrf.missing`/`csrf.mismatch`); reasons carry the code, never cookie/token values. Shadow logs + `x-helix-shadow-hole`, request passes; enforce blocks (same switch as other holes).
+- Shortcuts (in code): auth checks cookie presence only, no session-store liveness; csrf form field only for urlencoded (multipart → csrf.missing); rate counters in-memory, per-process, 10000 keys.
+- Proof: `scripts/enforce-smoke.mjs` (ports 4210-4212), wired into `test:dna`.
