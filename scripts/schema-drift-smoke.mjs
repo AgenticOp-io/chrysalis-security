@@ -9,6 +9,7 @@
  * Pack: test:dna · gce-smoke (wired)
  * D5: DNA-only (no CWL required).
  */
+import { waitTcp, waitFree } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -181,7 +182,7 @@ async function main() {
     DNA: certPath,
     PORT: '4083',
   });
-  await sleep(300);
+  await waitTcp(4083);
 
   const healthOk = await get(4083, '/api/health');
   assert(healthOk.status === 200, `health expected 200 got ${healthOk.status}`);
@@ -190,7 +191,7 @@ async function main() {
   token('SCHEMA_DRIFT_ENFORCE_ALLOW_OK');
 
   cleanup();
-  await sleep(200);
+  await Promise.all([4083, 4084, 4092].map((p) => waitFree(p)));
 
   console.log('=== enforce extra-key drift ===');
   start(['fixtures/demo-api/server.mjs'], { PORT: '4092', HOST: '127.0.0.1', DRIFT: 'extra' });
@@ -201,7 +202,7 @@ async function main() {
     DNA: certPath,
     PORT: '4083',
   });
-  await sleep(300);
+  await waitTcp(4083);
 
   const drifted = await get(4083, '/api/items');
   assert(drifted.status === 403, `extra expected 403 got ${drifted.status} ${drifted.body}`);
@@ -213,7 +214,7 @@ async function main() {
   token('SCHEMA_DRIFT_ENFORCE_EXTRA_OK');
 
   cleanup();
-  await sleep(200);
+  await Promise.all([4083, 4084, 4092].map((p) => waitFree(p)));
 
   console.log('=== enforce missing-key drift ===');
   start(['fixtures/demo-api/server.mjs'], { PORT: '4092', HOST: '127.0.0.1', DRIFT: 'missing' });
@@ -224,7 +225,7 @@ async function main() {
     DNA: certPath,
     PORT: '4083',
   });
-  await sleep(300);
+  await waitTcp(4083);
 
   const missingLive = await get(4083, '/api/items');
   assert(missingLive.status === 403, `missing expected 403 got ${missingLive.status} ${missingLive.body}`);
@@ -236,7 +237,7 @@ async function main() {
   token('SCHEMA_DRIFT_ENFORCE_MISSING_OK');
 
   cleanup();
-  await sleep(200);
+  await Promise.all([4083, 4084, 4092].map((p) => waitFree(p)));
 
   console.log('=== shadow allows drift with header ===');
   start(['fixtures/demo-api/server.mjs'], { PORT: '4092', HOST: '127.0.0.1', DRIFT: 'extra' });
@@ -248,7 +249,7 @@ async function main() {
     SHADOW_LOG: path.join(dataDir, 'shadow.ndjson'),
     PORT: '4084',
   });
-  await sleep(300);
+  await waitTcp(4084);
 
   const shadowed = await get(4084, '/api/items');
   assert(shadowed.status === 200, `shadow should pass, got ${shadowed.status}`);

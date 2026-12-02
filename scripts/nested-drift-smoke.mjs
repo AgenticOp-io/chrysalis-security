@@ -3,6 +3,7 @@
  * Nested JSON key fingerprint (depth ≤2): learn data.user → implant data.exfil → HX-SCHEMA-DRIFT.
  * Token: NESTED_DRIFT_SMOKE_OK
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,14 +88,14 @@ const observePath = path.join(dataDir, 'obs.ndjson');
 const certPath = path.join(dataDir, 'certified.dna.json');
 
 start([path.join(root, 'fixtures/demo-api/server.mjs')], { PORT: String(apiPort), HOST: '127.0.0.1' });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
   MODE: 'learn',
   OBSERVE: observePath,
 });
-await sleep(400);
+await waitTcp(helixPort);
 await get(helixPort, '/api/profile');
 await sleep(200);
 for (const c of kids.splice(0)) {
@@ -122,14 +123,14 @@ start([path.join(root, 'fixtures/demo-api/server.mjs')], {
   HOST: '127.0.0.1',
   NESTED_DRIFT: '1',
 });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
   MODE: 'enforce',
   DNA: certPath,
 });
-await sleep(400);
+await waitTcp(helixPort);
 
 const blocked = await get(helixPort, '/api/profile');
 assert(blocked.status === 403, `expected 403 got ${blocked.status} ${blocked.body}`);

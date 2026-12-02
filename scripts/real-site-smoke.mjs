@@ -3,6 +3,7 @@
  * Beginning bar: HTML+static+JSON behind Helix learn→promote→enforce.
  * Token: REAL_SITE_SMOKE_OK
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,14 +69,14 @@ const draftPath = path.join(dataDir, 'draft.dna.json');
 const certPath = path.join(dataDir, 'certified.dna.json');
 
 start([path.join(root, 'fixtures/real-site/server.mjs')], { PORT: String(apiPort), HOST: '127.0.0.1' });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
   MODE: 'learn',
   OBSERVE: observePath,
 });
-await sleep(400);
+await waitTcp(helixPort);
 
 for (const p of [
   '/',
@@ -124,14 +125,14 @@ assert(dna.routes.some((r) => r.path_template === '/**/*.js'), 'js collapse');
 assert(dna.routes.some((r) => r.path_template === '/api/items'), 'api route');
 
 start([path.join(root, 'fixtures/real-site/server.mjs')], { PORT: String(apiPort), HOST: '127.0.0.1' });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
   MODE: 'enforce',
   DNA: certPath,
 });
-await sleep(400);
+await waitTcp(helixPort);
 
 assert((await get(helixPort, '/')).status === 200, 'html enforce');
 assert((await get(helixPort, '/api/health')).status === 200, 'api enforce');

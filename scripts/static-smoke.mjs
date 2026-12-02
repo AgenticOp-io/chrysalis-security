@@ -9,6 +9,7 @@
  * Pack: test:dna · gce-smoke (wired)
  * D5: DNA-only (no CWL required).
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -116,7 +117,7 @@ async function main() {
     MODE: 'learn',
     OBSERVE: observePath,
   });
-  await sleep(400);
+  await waitTcp(4085);
 
   await get(4085, '/');
   await get(4085, '/assets/site.css');
@@ -146,7 +147,7 @@ async function main() {
     MODE: 'enforce',
     DNA: certPath,
   });
-  await sleep(400);
+  await waitTcp(4085);
 
   const page = await get(4085, '/');
   assert(page.status === 200, `index ${page.status}`);

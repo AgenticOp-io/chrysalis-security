@@ -113,7 +113,7 @@ async function main() {
     OBSERVE: observePath,
     PORT: '4080',
   });
-  await sleep(300);
+  await waitPort(4080);
   await get(4080, '/api/health');
   await get(4080, '/api/items');
   await get(4080, '/api/health');
@@ -146,7 +146,7 @@ async function main() {
     DNA: certPath,
     PORT: '4081',
   });
-  await sleep(300);
+  await waitPort(4081);
 
   const ok = await get(4081, '/api/health');
   if (ok.status !== 200) throw new Error(`health expected 200 got ${ok.status} ${ok.body}`);
@@ -171,7 +171,7 @@ async function main() {
     SHADOW_LOG: shadowLog,
     PORT: '4082',
   });
-  await sleep(300);
+  await waitPort(4082);
 
   const shadowed = await get(4082, '/api/backdoor');
   if (shadowed.status !== 200) throw new Error(`shadow should pass through, got ${shadowed.status}`);

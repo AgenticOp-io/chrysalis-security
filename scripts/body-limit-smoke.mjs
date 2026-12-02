@@ -3,6 +3,7 @@
  * HELIX_MAX_BODY_BYTES → 413 HX-BODY-TOO-LARGE (even in learn — ops protect).
  * Token: BODY_LIMIT_SMOKE_OK
  */
+import { waitTcp } from './lib-ports-free.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,7 +68,7 @@ function post(port, urlPath, body) {
 const apiPort = 4186;
 const helixPort = 4187;
 start([path.join(root, 'fixtures/demo-api/server.mjs')], { PORT: String(apiPort), HOST: '127.0.0.1' });
-await sleep(300);
+await waitTcp(apiPort);
 start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   PORT: String(helixPort),
   UPSTREAM: `http://127.0.0.1:${apiPort}`,
@@ -75,7 +76,7 @@ start([path.join(root, 'packages/helix-proxy/server.mjs')], {
   OBSERVE: path.join(dataDir, 'obs.ndjson'),
   HELIX_MAX_BODY_BYTES: '64',
 });
-await sleep(400);
+await waitTcp(helixPort);
 
 const small = await post(helixPort, '/api/items', JSON.stringify({ name: 'a' }));
 assert(small.status === 200, `small ok got ${small.status}`);
