@@ -19,15 +19,15 @@ npm run helix -- cutover --cwl path/to/routes.cwl --dna certificates/app.json \
 
 Env: `CHRYSALIS_CWL_ROOT` if the language pillar (fixtures) is not at `../chrysalis-cwl`.
 
-## Pin (CWL tip @ 1.0.88)
+## Pin (CWL tip @ 1.0.89)
 
 ```json
 "@agenticop-io/cwl": "file:../chrysalis-cwl/packages/cwl"
 ```
 
-Follows CWL tip DNA seed through tip **1.0.88** (RFC-0045 · gold `97`): nested FP depth ≤2, request/query name FPs, SSE/`websocket` `cwl_stream`, multipart field/file fingerprints, page/layout HTML surfaces + page-island emit reverse, repeated markup as a CWL surface incl. `if`/`else`/nest, `pathTemplateShapeEqual` SoR, session cookie **names** + **policy attrs** on RFC-0032, CSRF + `auth.require` cookie **names**, `job.enqueue` effect intent, RFC-0038–0041 residuals / identity / asset integrity / form multipart, RFC-0042 DNA certificate / fingerprint / bank / `match live`, RFC-0043 DNA fingerprint strength sha384+, RFC-0044 multi-fingerprint / `match bank` / `dna expect`, RFC-0045 named DNA proof units (quorum / lineage / supersedes / witness / scope). Secure thin-wraps path-shape from dna-seed; cutover honors stream/multipart annotations when present. Protect stays DNA / D5.
+Follows CWL tip DNA seed through tip **1.0.89** (RFC-0045 · gold `97`): nested FP depth ≤2, request/query name FPs, SSE/`websocket` `cwl_stream`, multipart field/file fingerprints, page/layout HTML surfaces + page-island emit reverse, repeated markup as a CWL surface incl. `if`/`else`/nest, `pathTemplateShapeEqual` SoR, session cookie **names** + **policy attrs** on RFC-0032, CSRF + `auth.require` cookie **names**, `job.enqueue` effect intent, RFC-0038–0041 residuals / identity / asset integrity / form multipart, RFC-0042 DNA certificate / fingerprint / bank / `match live`, RFC-0043 DNA fingerprint strength sha384+, RFC-0044 multi-fingerprint / `match bank` / `dna expect`, RFC-0045 named DNA proof units (quorum / lineage / supersedes / witness / scope). Secure thin-wraps path-shape from dna-seed; cutover honors stream/multipart annotations when present. Protect stays DNA / D5.
 
-GitHub Packages — [`.npmrc.example`](../.npmrc.example). Optional registry `@agenticop-io/cwl@1.0.88` ≡ same tip.
+GitHub Packages — [`.npmrc.example`](../.npmrc.example). Optional registry `@agenticop-io/cwl@1.0.89` ≡ same tip.
 
 | Import | Role |
 | --- | --- |
@@ -43,6 +43,7 @@ GitHub Packages — [`.npmrc.example`](../.npmrc.example). Optional registry `@a
 | **1.0.86** | 0043 | `95` | sha384+ floor; refuse `sha256` DNA binds |
 | **1.0.87** | 0044 | `96` | multi-fingerprint · `match bank` · `dna expect` |
 | **1.0.88** | 0045 | `97` | named proof units · quorum · lineage · supersedes · witness · scope |
+| **1.0.89** | 0046–0051 | `98`–`100` | value shapes · `ai` effect · enforcement facts (HX-AUTH/CSRF/RATE) · `cwl drift` (HX-CODE-DRIFT) |
 
 Related ops: [SIGNED-DNA.md](./SIGNED-DNA.md) (certificate signatures) · [SOAK.md](./SOAK.md) (`ready --bind`) · [DOC-MAP.md](./DOC-MAP.md).
 
@@ -98,7 +99,7 @@ Some CWL declarations are route meaning that `dna-seed` does not carry as DNA ro
 | `bridge.cwl_dna_bind` · `cwl_dna_certificate` / `cwl_dna_fingerprint` / `cwl_dna_bank` / `cwl_match_live` | tip **1.0.85** (RFC-0042 · gold `94`) | Declared DNA certificate path, SRI fingerprint, bank, and `match live` are document facts. Route overrides module; bank is module-scope. Helix verifies digests and enforces live-match. Does not invent hash computation or Helix firewall features in CWL. Traffic DNA remains default protect |
 | `consumeDnaFingerprint` · `cwl_dna_fingerprint_refused` · `cwl:dna-fingerprint-too-weak` | tip **1.0.86** (RFC-0043 · gold `95`) | Live-match consume accepts `sha384` / `sha512` DNA binds only. `sha256` is refused and not copied. Asset integrity may still use sha256. PQ certificate signatures stay Secure-owned — no CWL crypto invent |
 | `cwl_dna_fingerprints[]` · `cwl_match_bank` · `cwl_dna_expect` | tip **1.0.87** (RFC-0044 · gold `96`) | Multi sha384/sha512 fingerprints (primary still `cwl_dna_fingerprint`); `match bank` → `cwl_match_bank`; `dna expect promote\|shadow\|enforce` → `cwl_dna_expect` document fact. Helix owns lifecycle — no CWL crypto invent |
-| `cwl_dna_proofs[]` · `cwl_dna_proof` · `cwl_dna_quorum` · `cwl_dna_lineage` · `cwl_dna_supersedes` · `cwl_dna_witness` · `cwl_dna_scope` | tip **1.0.88** (RFC-0045 · gold `97`) | Named DNA proof units beyond flat binds. Route `use dna proof <name>` → `cwl_dna_proof`; module `dnaProofs[]` → `cwl_dna_proofs`. Quorum / lineage / supersedes / witness / scope are document facts. sha384+ floor kept for fingerprints and supersedes. Helix verifies — no CWL crypto invent |
+| `cwl_dna_proofs[]` · `cwl_dna_proof` · `cwl_dna_quorum` · `cwl_dna_lineage` · `cwl_dna_supersedes` · `cwl_dna_witness` · `cwl_dna_scope` | tip **1.0.89** (RFC-0045 · gold `97`) | Named DNA proof units beyond flat binds. Route `use dna proof <name>` → `cwl_dna_proof`; module `dnaProofs[]` → `cwl_dna_proofs`. Quorum / lineage / supersedes / witness / scope are document facts. sha384+ floor kept for fingerprints and supersedes. Helix verifies — no CWL crypto invent |
 | `cwl_cookie_purposes` | `cookie <name> purpose session\|csrf\|preference` (tip **1.0.56**) | Class list for preferences; overlay refuses other names and out-of-class values |
 | `cwl_tracking_cookie` | `unsupported:tracking-cookie` | Genome already refused a bare name or `samesite none` |
 | `cwl_upstream_target` (+ `cwl_upstream_params`) | RFC-0033 `proxy upstream "…"` incl. `:param` targets | A forwarded route names its full destination |
@@ -140,7 +141,7 @@ Promote / sign must use `stripBridgeEnvelope` (or `--strip-bridge`).
 
 ```bash
 npm run cwl-bridge-smoke   # → CWL_BRIDGE_SMOKE_OK
-npm run cutover-smoke      # → … · CUTOVER_TIP_1_0_85_OK · CUTOVER_TIP_1_0_86_OK · CUTOVER_TIP_1_0_87_OK · CUTOVER_TIP_1_0_88_OK · CUTOVER_SMOKE_OK
+npm run cutover-smoke      # → … · CUTOVER_TIP_1_0_85_OK · CUTOVER_TIP_1_0_86_OK · CUTOVER_TIP_1_0_87_OK · CUTOVER_TIP_1_0_88_OK · CUTOVER_TIP_1_0_89_OK · CUTOVER_SMOKE_OK
                            #   (default + RFC-0023 host=api seed/compare/enforce + dna_gaps; tip ladder through gold 97)
 npm run live-match-smoke   # → LIVE_MATCH_OK (Rosetta Step 4 composite)
 ```

@@ -3,7 +3,7 @@
 **Status:** **Done** (2026-08-09)  
 **Path:** CWL [`ROSETTA-UT-PATH.md`](../../chrysalis-cwl/docs/language/ROSETTA-UT-PATH.md) Step 4 — *Live match — traffic DNA ↔ CWL surface*  
 **Ask:** CWL [`SECURE-CUTOVER-REQUESTED.md`](../../chrysalis-cwl/docs/history/SECURE-CUTOVER-REQUESTED.md)  
-**Tip (current pin):** `@agenticop-io/cwl@1.0.88` · RFC-0022 / RFC-0023 (+ DNA bind RFC-0042–0045)  
+**Tip (current pin):** `@agenticop-io/cwl@1.0.89` · RFC-0022 / RFC-0023 (+ DNA bind RFC-0042–0045)  
 **Minimum for Step 4 close:** tip ≥ 1.0.17 (historical acceptance below).
 
 ## What Live match means
@@ -46,10 +46,10 @@ npm run live-match-smoke
 SECURE_CUTOVER: ok
 LIVE_MATCH: ok
 SHA: <security commit>
-CWL_PIN: @agenticop-io/cwl@1.0.88
+CWL_PIN: @agenticop-io/cwl@1.0.89
 SMOKES: live-match-smoke (cwl-bridge-smoke · cutover-smoke)
 RFC: 0022 · 0023 · (bind 0042–0045)
 PATH_STEP_4: Live match closed
 ```
 
-Historical Step 4 acceptance used tip `1.0.17`; current Secure pin is **1.0.88**.
+Historical Step 4 acceptance used tip `1.0.17`; current Secure pin is **1.0.89**.

@@ -2217,3 +2217,5 @@ Convert's lowered `ai.call` attrs {model, untrusted, tools[{name,max?}], noleak}
 - `packages/cwl-bridge/code-drift.mjs` `checkCodeDrift(cwl, code)` runs the CWL pillar's own `scripts/cwl-cli.mjs drift` (RFC-0051; no second comparison in Helix) and maps a drift report to hole `HX-CODE-DRIFT`. `scripts/code-drift.mjs` is the CLI (exit 1 + SIEM event). Taxonomy entry added. Offline check, not a request-path block.
 - Smoke against CWL gold 100: `clean/` passes; `drifted/` flags hidden `/debug` route and dropped/renamed auth.
 - CWL 1.0.89 not yet on chrysalis-cwl main (tip 1.0.88); pin pending.
+- 2026-12-06: pinned CWL **1.0.89** (cwl-sync.json, docs, `CUTOVER_TIP_1_0_89_OK`).
+- Blocker (not Helix): `ai-call-webir-smoke` fails while chrysalis-convert has uncommitted WIP in scripts/hub-ingest/cwl-ingest.mjs (`nonEmptyShapes` undefined). Other 45 npm test steps pass.
