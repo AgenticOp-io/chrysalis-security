@@ -2211,3 +2211,9 @@ Convert's lowered `ai.call` attrs {model, untrusted, tools[{name,max?}], noleak}
 - `dna-core` `enforceViolation` (inside `scoreRequest`, before drift checks): order rate → auth → csrf. Holes `HX-RATE` (429, `rate.exceeded`), `HX-AUTH` (`auth.missing`), `HX-CSRF` (`csrf.missing`/`csrf.mismatch`); reasons carry the code, never cookie/token values. Shadow logs + `x-helix-shadow-hole`, request passes; enforce blocks (same switch as other holes).
 - Shortcuts (in code): auth checks cookie presence only, no session-store liveness; csrf form field only for urlencoded (multipart → csrf.missing); rate counters in-memory, per-process, 10000 keys.
 - Proof: `scripts/enforce-smoke.mjs` (ports 4210-4212), wired into `test:dna`.
+
+## 2026-12-06 — HX-CODE-DRIFT via `cwl drift` (CODE_DRIFT_SMOKE_OK)
+
+- `packages/cwl-bridge/code-drift.mjs` `checkCodeDrift(cwl, code)` runs the CWL pillar's own `scripts/cwl-cli.mjs drift` (RFC-0051; no second comparison in Helix) and maps a drift report to hole `HX-CODE-DRIFT`. `scripts/code-drift.mjs` is the CLI (exit 1 + SIEM event). Taxonomy entry added. Offline check, not a request-path block.
+- Smoke against CWL gold 100: `clean/` passes; `drifted/` flags hidden `/debug` route and dropped/renamed auth.
+- CWL 1.0.89 not yet on chrysalis-cwl main (tip 1.0.88); pin pending.

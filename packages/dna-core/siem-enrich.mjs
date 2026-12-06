@@ -53,6 +53,13 @@ const BY_CODE = {
     siem_lookups: ['machine_generated_payload', 'injection_probe', 'oversized_field'],
     cve_join: 'Value violated a shape declared in CWL (never learned); join WAF/injection signatures on the same path',
   },
+  'HX-CODE-DRIFT': {
+    family: 'shape_drift',
+    class: 'code_vs_declaration',
+    mitre_attack: ['T1195', 'T1505'],
+    siem_lookups: ['hidden_route', 'dropped_auth', 'dropped_rate_limit'],
+    cve_join: 'Deployed/emitted app surface differs from its .cwl (cwl drift, RFC-0051); review the change that introduced it',
+  },
   'HX-AUTH': {
     family: 'access_control',
     class: 'auth_missing',
