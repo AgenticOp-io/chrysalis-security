@@ -454,13 +454,15 @@ function valueDriftReason(route, req) {
       }
     }
   }
-  if (vs.body && Object.keys(vs.body).length && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+  // JSON body, else the urlencoded form (an attacker must not dodge shapes by switching encoding)
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : req.form;
+  if (vs.body && Object.keys(vs.body).length && body && typeof body === 'object') {
     for (const [name, shape] of Object.entries(vs.body)) {
-      if (!Object.hasOwn(req.body, name)) {
+      if (!Object.hasOwn(body, name)) {
         if (shape.required) return `body.${name} required`;
         continue;
       }
-      const rule = valueShapeViolation(shape, req.body[name]);
+      const rule = valueShapeViolation(shape, body[name]);
       if (rule) return `body.${name} ${rule}`;
     }
   }
@@ -709,6 +711,7 @@ function aiResponseViolation(route, res) {
   const where = `${route.method} ${route.path_template}`;
   if (ai.unresolved) return { code: 'HX-AI-TOOL', reason: `AI declarations unresolved on ${where}` };
   const body = res.body;
+  if (res.empty === true) return null; // zero bytes carry no tool call and no leaked field
   if (body == null || typeof body !== 'object') {
     // Cannot inspect: fail closed when a leak rule exists.
     return ai.noleak?.length ? { code: 'HX-AI-LEAK', reason: `AI response on ${where} not inspectable JSON` } : null;

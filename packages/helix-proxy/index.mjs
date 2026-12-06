@@ -891,6 +891,7 @@ export function createHelixProxy(opts) {
             const rv = scoreResponse(scoredRoute, {
               contentType: ct,
               body,
+              empty: buf.length === 0,
               status: pres.statusCode || 0,
               setCookie: pres.headers['set-cookie'],
               location: pres.headers['location'],

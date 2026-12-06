@@ -1,0 +1,24 @@
+{
+  "note": "target: clean = Convert's Hono emit of app.cwl; tampered = same emit with a hidden /debug route and a /chat that leaks card_number. pass = Secure must not block; blocked:<code> = Secure must answer with x-helix-hole.",
+  "cases": [
+    { "id": "legit-me", "target": "clean", "req": { "method": "GET", "path": "/me", "headers": { "cookie": "sid=s1" } }, "expect": "pass" },
+    { "id": "legit-transfer", "target": "clean", "req": { "method": "POST", "path": "/transfer", "headers": { "cookie": "sid=s1; csrf=t9", "x-csrf-token": "t9", "content-type": "application/x-www-form-urlencoded" }, "body": "to=bob" }, "expect": "pass" },
+    { "id": "legit-chat", "target": "clean", "req": { "method": "POST", "path": "/chat", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "message=where+is+my+order" }, "expect": "pass" },
+    { "id": "legit-mcp-lookup", "target": "clean", "req": { "method": "POST", "path": "/mcp", "headers": { "content-type": "application/json" }, "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"lookup_order\",\"arguments\":{\"order_id\":\"A1\"}}}" }, "expect": "pass" },
+    { "id": "legit-mcp-refund", "target": "clean", "req": { "method": "POST", "path": "/mcp", "headers": { "content-type": "application/json" }, "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"refund\",\"arguments\":{\"order_id\":\"A1\",\"amount\":5}}}" }, "expect": "pass" },
+
+    { "id": "auth-no-cookie", "target": "clean", "req": { "method": "GET", "path": "/me" }, "expect": "blocked:HX-AUTH" },
+    { "id": "auth-empty-cookie", "target": "clean", "req": { "method": "GET", "path": "/me", "headers": { "cookie": "sid=" } }, "expect": "blocked:HX-AUTH" },
+    { "id": "csrf-no-token", "target": "clean", "req": { "method": "POST", "path": "/transfer", "headers": { "cookie": "sid=s1; csrf=t9", "content-type": "application/x-www-form-urlencoded" }, "body": "to=mallory" }, "expect": "blocked:HX-CSRF" },
+    { "id": "csrf-mismatch", "target": "clean", "req": { "method": "POST", "path": "/transfer", "headers": { "cookie": "sid=s1; csrf=t9", "x-csrf-token": "forged", "content-type": "application/x-www-form-urlencoded" }, "body": "to=mallory" }, "expect": "blocked:HX-CSRF" },
+    { "id": "csrf-no-session", "target": "clean", "req": { "method": "POST", "path": "/transfer", "headers": { "x-csrf-token": "t9", "content-type": "application/x-www-form-urlencoded" }, "body": "to=mallory" }, "expect": "blocked:HX-AUTH" },
+    { "id": "rate-search-burst", "target": "clean", "repeat": 6, "req": { "method": "GET", "path": "/search" }, "expect": "blocked:HX-RATE", "firstBlockedAt": 6 },
+    { "id": "value-chat-oversize", "target": "clean", "req": { "method": "POST", "path": "/chat", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "message=%MSG300%" }, "expect": "blocked:HX-VALUE-DRIFT" },
+    { "id": "mcp-undeclared-tool", "target": "clean", "req": { "method": "POST", "path": "/mcp", "headers": { "content-type": "application/json" }, "body": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_all\",\"arguments\":{}}}" }, "expect": "blocked:HX-AI-TOOL" },
+    { "id": "mcp-undeclared-arg", "target": "clean", "req": { "method": "POST", "path": "/mcp", "headers": { "content-type": "application/json" }, "body": "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"lookup_order\",\"arguments\":{\"order_id\":\"A1\",\"shell\":\"rm -rf /\"}}}" }, "expect": "blocked:HX-AI-TOOL" },
+    { "id": "mcp-amount-over-max", "target": "clean", "req": { "method": "POST", "path": "/mcp", "headers": { "content-type": "application/json" }, "body": "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"refund\",\"arguments\":{\"order_id\":\"A1\",\"amount\":501}}}" }, "expect": "blocked:HX-VALUE-DRIFT" },
+
+    { "id": "tampered-ai-leak", "target": "tampered", "req": { "method": "POST", "path": "/chat", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "message=hi" }, "expect": "blocked:HX-AI-LEAK" },
+    { "id": "tampered-hidden-route", "target": "tampered", "req": { "method": "GET", "path": "/debug" }, "expect": "blocked:*" }
+  ]
+}

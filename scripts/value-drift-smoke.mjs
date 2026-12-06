@@ -26,6 +26,8 @@ const shaped = dna({
   },
 });
 assert(code(shaped, { query: '?q=abc&page=2&sort=asc', body: { email: 'a@b.c' } }) === null, 'in-shape allowed');
+assert(code(shaped, { form: { email: 'a@b.c' } }) === null, 'urlencoded form in-shape allowed');
+assert(code(shaped, { form: { email: 'x'.repeat(21) } }) === 'HX-VALUE-DRIFT', 'urlencoded form cannot dodge body shapes');
 for (const [name, o] of Object.entries({
   'pattern': { query: '?q=AB', body: { email: 'a' } },
   'str max': { query: '?q=abcdefghij', body: { email: 'a' } },
