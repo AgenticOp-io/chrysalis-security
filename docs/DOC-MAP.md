@@ -1,7 +1,7 @@
 # Helix / Secure — documentation map
 
 **Repo:** [AgenticOp-io/chrysalis-security](https://github.com/AgenticOp-io/chrysalis-security)  
-**CWL tip pin (consume):** **1.0.88** (RFC-0045 · gold `97`) — see [CWL-BRIDGE.md](./CWL-BRIDGE.md)  
+**CWL tip pin (consume):** **1.0.89** (RFC-0046–0051 · gold `98`–`100`) — see [CWL-BRIDGE.md](./CWL-BRIDGE.md)  
 **Remaining honest gaps:** [DOC-HOLES.md](./DOC-HOLES.md)
 
 This index is the Secure-owned map of Helix. Language grammar and RFCs live in `chrysalis-cwl`. Convert does not own Helix.

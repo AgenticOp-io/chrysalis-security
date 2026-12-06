@@ -259,7 +259,7 @@ Credibility after ship is **living with real customer traffic**, not more finger
 | Linux install | [INSTALL-MODE-A.md](./INSTALL-MODE-A.md) |
 | Windows install | [INSTALL-MODE-A-WINDOWS.md](./INSTALL-MODE-A-WINDOWS.md) |
 | Modes + reload | [MODES.md](./MODES.md) |
-| CWL tip pin + bridge | [CWL-BRIDGE.md](./CWL-BRIDGE.md) (tip **1.0.88**) |
+| CWL tip pin + bridge | [CWL-BRIDGE.md](./CWL-BRIDGE.md) (tip **1.0.89**) |
 | DNA bind / live-match / soak | [DNA-BIND.md](./DNA-BIND.md) · [LIVE-MATCH.md](./LIVE-MATCH.md) · [SOAK.md](./SOAK.md) |
 | NGFW pairing | [AUGMENT.md](./AUGMENT.md) |
 | Desktop lab | [LOCAL-LAB.md](./LOCAL-LAB.md) |

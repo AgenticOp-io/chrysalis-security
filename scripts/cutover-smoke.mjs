@@ -2525,4 +2525,17 @@ console.log('=== cutover: tip 1.0.88 (RFC-0045 DNA proof units — named cells �
   console.log('CUTOVER_TIP_1_0_88_OK');
 }
 
+{
+  console.log('=== cutover: tip 1.0.89 (RFC-0046..0051 — value shapes · ai effect · enforcement facts · cwl drift) ===');
+  const cwlRootDir = resolveCwlRoot();
+  const ver = fs.readFileSync(path.join(cwlRootDir, 'LANGUAGE_VERSION.md'), 'utf8').match(/\*\*Version\*\*\s*\|\s*`([^`]+)`/)?.[1];
+  assert(ver === '1.0.89', `CWL tip is ${ver}, expected 1.0.89`);
+  const gold = path.join(cwlRootDir, 'fixtures/language-gold');
+  const en = await seedDnaFromCwlFile(path.join(gold, '98-enforce-auth-csrf/routes.cwl'));
+  assert(en.routes.some((r) => r.enforce?.auth && r.enforce?.csrf), 'tip 1.0.89 enforcement facts seeded (98)');
+  const { checkCodeDrift } = await import('../packages/cwl-bridge/code-drift.mjs');
+  assert(checkCodeDrift(path.join(gold, '100-drift/routes.cwl'), path.join(gold, '100-drift/drifted')).ok === false, 'tip 1.0.89 drift detected (100)');
+  console.log('CUTOVER_TIP_1_0_89_OK');
+}
+
 console.log('CUTOVER_SMOKE_OK');
