@@ -1,0 +1,12 @@
+{
+  "name": "agenticop",
+  "description": "Helix (Chrysalis Secure) guards for AI coding agents",
+  "owner": { "name": "AgenticOp" },
+  "plugins": [
+    {
+      "name": "helix-guard",
+      "source": "./",
+      "description": "Block agent edits that drift from the declared .cwl and MCP calls outside its allowlist"
+    }
+  ]
+}

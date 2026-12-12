@@ -3,21 +3,51 @@
   "displayName": "Helix Guard",
   "description": "Diagnostics for code that drifts from the project's declared .cwl (hidden routes, dropped auth: HX-CODE-DRIFT)",
   "version": "0.1.0",
-  "publisher": "your-publisher-id",
-  "license": "UNLICENSED",
-  "engines": { "vscode": "^1.80.0" },
-  "categories": ["Linters", "Other"],
+  "publisher": "agenticop",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["workspaceContains:helix-guard.json"],
+  "activationEvents": [
+    "workspaceContains:helix-guard.json"
+  ],
   "contributes": {
-    "commands": [{ "command": "helix.checkDrift", "title": "Helix: Check code drift" }],
+    "commands": [
+      {
+        "command": "helix.checkDrift",
+        "title": "Helix: Check code drift"
+      }
+    ],
     "configuration": {
       "title": "Helix Guard",
       "properties": {
-        "helix.root": { "type": "string", "default": "", "description": "Path to a chrysalis-security checkout (sets HELIX_ROOT). Needed for a packaged install." },
-        "helix.nodePath": { "type": "string", "default": "node", "description": "Node executable used to run the guard." },
-        "helix.guardPath": { "type": "string", "default": "", "description": "Override path to helix-guard.mjs." }
+        "helix.nodePath": {
+          "type": "string",
+          "default": "node",
+          "description": "Node executable used to run the guard."
+        },
+        "helix.guardPath": {
+          "type": "string",
+          "default": "",
+          "description": "Override path to the guard script (default: the bundled helix-guard.bundle.mjs)."
+        }
       }
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AgenticOp-io/chrysalis-security",
+    "directory": "addon/vscode"
+  },
+  "scripts": {
+    "bundle": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

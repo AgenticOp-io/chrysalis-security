@@ -2,25 +2,19 @@
 // Opt-in is the project's helix-guard.json; without it the guard exits 0 and nothing is shown.
 // Not done: MCP allowlist warnings. VS Code has no API to see another extension's or agent's MCP tool calls.
 const vscode = require('vscode');
-const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 
 let diags;
 
 function guardPath(cfg) {
-  const p = cfg.get('guardPath');
-  if (p) return p;
-  const own = path.join(__dirname, 'helix-guard.mjs'); // copied in at package time
-  return fs.existsSync(own) ? own : path.join(__dirname, '..', 'claude-code', 'hooks', 'helix-guard.mjs');
+  return cfg.get('guardPath') || path.join(__dirname, 'helix-guard.bundle.mjs'); // built by build.mjs, shipped in the vsix
 }
 
 function check(folder) {
   const cfg = vscode.workspace.getConfiguration('helix', folder.uri);
-  const env = { ...process.env };
-  if (cfg.get('root')) env.HELIX_ROOT = cfg.get('root');
   return new Promise((resolve) => {
-    execFile(cfg.get('nodePath') || 'node', [guardPath(cfg), 'check'], { cwd: folder.uri.fsPath, env, timeout: 30000 }, (err, stdout, stderr) => {
+    execFile(cfg.get('nodePath') || 'node', [guardPath(cfg), 'check'], { cwd: folder.uri.fsPath, timeout: 30000 }, (err, stdout, stderr) => {
       resolve(err ? { ok: false, msg: (stderr || String(err.message)).replace(/^Helix: /, '').trim() } : { ok: true, out: stdout.trim() });
     });
   });

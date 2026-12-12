@@ -26,6 +26,7 @@ function findConfig(dir) {
 
 // Secure checkout: the repo this file sits in (run from a checkout / --plugin-dir), else HELIX_ROOT (installed copy).
 async function secure(mod) {
+  if (globalThis.__HELIX_BUNDLED?.[mod]) return globalThis.__HELIX_BUNDLED[mod]; // esbuild bundle (addon/vscode) preloads these
   const own = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
   const root = fs.existsSync(path.join(own, 'packages', 'cwl-bridge')) ? own : process.env.HELIX_ROOT;
   if (!root) throw new Error('Secure checkout not found: set HELIX_ROOT to a chrysalis-security checkout');

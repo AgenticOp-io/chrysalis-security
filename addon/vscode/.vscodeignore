@@ -1,3 +1,5 @@
-PUBLISHING.md
-.gitignore
-
+**
+!extension.js
+!package.json
+!LICENSE
+!helix-guard.bundle.mjs

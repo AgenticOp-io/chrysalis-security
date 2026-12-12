@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 import {
   pathTemplateShapeEqual as cwlPathTemplateShapeEqual,
 } from '@agenticop-io/cwl/dna-seed';
+import * as bundledParser from '@agenticop-io/cwl/parser';
+import * as bundledDnaSeed from '@agenticop-io/cwl/dna-seed';
+import * as bundledEnforce from '@agenticop-io/cwl/enforce';
 import { routeKey, contentClass } from '../dna-core/index.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -75,6 +78,7 @@ export async function loadCwlDnaSeed() {
     }
   }
   // Pillar checkout without package install (CI edge)
+  if (!process.env.CHRYSALIS_CWL_ROOT) { try { resolveCwlRoot(); } catch { return bundledDnaSeed; } } // bundled copy: no pillar anywhere
   try {
     const root = resolveCwlRoot();
     const staged = path.join(root, 'packages', 'cwl', 'lib', 'cwl-dna-seed.mjs');
@@ -171,7 +175,8 @@ export async function loadCwlParser(cwlRoot) {
       }
     }
   }
-  const root = resolveCwlRoot(cwlRoot);
+  let root;
+  try { root = resolveCwlRoot(cwlRoot); } catch (e) { if (cwlRoot || process.env.CHRYSALIS_CWL_ROOT) throw e; return bundledParser; } // bundled copy has no pillar checkout
   const staged = path.join(root, 'packages', 'cwl', 'lib', 'cwl-parser.mjs');
   const hub = path.join(root, 'scripts', 'hub-ingest', 'cwl-parser.mjs');
   const parserPath = fs.existsSync(staged) ? staged : hub;
@@ -1706,7 +1711,9 @@ async function loadCwlEnforce(cwlRoot) {
       }
     }
   }
-  const f = path.join(resolveCwlRoot(cwlRoot), 'scripts', 'hub-ingest', 'cwl-enforce.mjs');
+  let root;
+  try { root = resolveCwlRoot(cwlRoot); } catch (e) { if (cwlRoot || process.env.CHRYSALIS_CWL_ROOT) throw e; return bundledEnforce; }
+  const f = path.join(root, 'scripts', 'hub-ingest', 'cwl-enforce.mjs');
   if (!fs.existsSync(f)) throw new Error(`CWL enforce facts not found under ${f}`);
   return import(pathToFileUrl(f));
 }

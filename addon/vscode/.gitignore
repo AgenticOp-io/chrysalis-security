@@ -1,3 +1,3 @@
-helix-guard.mjs
+helix-guard.bundle.mjs
+node_modules
 *.vsix
-

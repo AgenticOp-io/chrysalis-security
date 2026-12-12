@@ -6,7 +6,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { parseCwlModule } from '@agenticop-io/cwl/parser';
+import { canonicalizeCwlModule } from '@agenticop-io/cwl/print';
+import { cwlDrift } from '@agenticop-io/cwl/drift';
 import { resolveCwlRoot, resolveCwlModuleForPath } from './index.mjs';
 
 const keyOf = (method, p) => `${String(method || 'GET').toUpperCase()} ${String(p).replace(/:[^/]+|\{[^}]+\}/g, ':')}`;
@@ -39,10 +42,19 @@ function codeSurface(codePath) {
 
 /** @returns {Promise<{ok:boolean, report:object, hole?:object}>} throws when the CWL side cannot be read (callers fail closed) */
 export async function checkCodeDrift(cwlFile, codePath, { cwlRoot } = {}) {
-  const cli = path.join(resolveCwlRoot(cwlRoot), 'scripts', 'cwl-cli.mjs');
-  const r = spawnSync(process.execPath, [cli, 'drift', path.resolve(cwlFile), path.resolve(codePath)], { encoding: 'utf8', maxBuffer: 32 << 20 });
-  let report;
-  try { report = JSON.parse(r.stdout); } catch { throw new Error(`cwl drift failed: ${(r.stderr || r.stdout || '').trim().slice(0, 500)}`); }
+  // In-process, same steps as `cwl drift` (pillar scripts/cwl-cli.mjs) so a bundled copy needs no CWL checkout.
+  const abs = path.resolve(cwlFile);
+  const surface = codeSurface(codePath);
+  const declared = canonicalizeCwlModule(parseCwlModule(fs.readFileSync(abs, 'utf8'), abs));
+  let codeCwl;
+  if (surface.endsWith('.json')) { // WebIR snapshot: needs the pillar's WebIR build, not bundled
+    const hub = path.join(resolveCwlRoot(cwlRoot), 'scripts', 'hub-ingest');
+    const { loadWebir } = await import(pathToFileURL(path.join(hub, 'load-webir.mjs')).href);
+    const { emitCwlFromWebirModule } = await import(pathToFileURL(path.join(hub, 'hub-emit-cwl-webir.mjs')).href);
+    const webir = await loadWebir();
+    codeCwl = emitCwlFromWebirModule(webir.moduleFromGoldenSnapshot(fs.readFileSync(surface, 'utf8')), { moduleName: 'code_surface' }).text;
+  } else codeCwl = fs.readFileSync(surface, 'utf8');
+  const report = { ...cwlDrift(declared, canonicalizeCwlModule(parseCwlModule(codeCwl, surface))), path: abs, code: surface };
 
   const want = await aiToolsOf(path.resolve(cwlFile), cwlRoot);
   const got = await aiToolsOf(codeSurface(codePath), cwlRoot);
