@@ -1,0 +1,54 @@
+name: publish
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # package.json depends on file:../chrysalis-cwl, so the sibling must sit next to the workspace.
+      # CWL_READ_TOKEN is only needed if that repo is private.
+      - name: Clone sibling chrysalis-cwl
+        env:
+          CWL_READ_TOKEN: ${{ secrets.CWL_READ_TOKEN }}
+        run: git clone --depth 1 "https://${CWL_READ_TOKEN:+x-access-token:$CWL_READ_TOKEN@}github.com/AgenticOp-io/chrysalis-cwl.git" ../chrysalis-cwl
+      - name: Tag matches extension version
+        run: test "v$(node -p "require('./addon/vscode/package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm install
+      - run: npm --prefix addon/vscode install
+      - run: npm run vsix-smoke
+      - run: npm run addon-smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: addon/vscode/*.vsix
+          if-no-files-found: error
+
+  publish:
+    needs: smoke
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - name: Open VSX (trusted publishing, no token)
+        run: npx --yes ovsx publish "$(ls *.vsix)" --trusted-publishing
+      - name: VS Code Marketplace (only if VSCE_PAT is set)
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        if: ${{ env.VSCE_PAT != '' }}
+        run: npx --yes @vscode/vsce publish --no-dependencies --packagePath "$(ls *.vsix)"

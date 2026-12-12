@@ -35,9 +35,25 @@ npx @vscode/vsce package --no-dependencies    # writes helix-guard-<version>.vsi
 5. From `addon/vscode/`: `npx @vscode/vsce publish --no-dependencies` (vsce reads `VSCE_PAT`).
 
 ## Open VSX (also what Cursor uses)
-1. Sign in at https://open-vsx.org with GitHub, then link an Eclipse account (Settings > Eclipse account) and sign the Eclipse Publisher Agreement.
+Manual, once (a token is only for the first upload):
+1. Sign in at https://open-vsx.org with GitHub, link an Eclipse account (Settings > Eclipse account) and sign the Eclipse Publisher Agreement.
 2. Settings > Access Tokens > Generate; copy it.
-3. `$env:OVSX_PAT = "<token>"` (ovsx reads it; do not pass `-p`).
-4. Once: `npx ovsx create-namespace agenticop` (the namespace must match `publisher`).
-5. `npx ovsx publish helix-guard-<version>.vsix`
-6. Cursor pulls from Open VSX, so it appears there after step 5; until then it can use "Install from VSIX".
+3. `$env:OVSX_PAT = "<token>"` (ovsx reads it; do not pass `-p`). Never store it as a GitHub secret.
+4. `npx ovsx create-namespace agenticop` (must match `publisher` exactly, including case).
+5. Publish 0.1.0 by hand: `npx ovsx publish helix-guard-0.1.0.vsix`. Do this first: the registry rejects a trusted-publisher registration for an extension that does not exist yet.
+6. Delete the token (open-vsx.org > Access Tokens).
+7. Register the trusted publisher: open-vsx.org > Settings > Trusted Publishers > namespace `agenticop` > GitHub Actions > owner `AgenticOp-io`, repository `chrysalis-security`, workflow `publish.yml`, environment `publish`. Registrations cannot be edited; delete and recreate to change one. You must own the namespace.
+8. GitHub repo > Settings > Environments > New environment `publish` > Required reviewers: add yourself (or whoever approves releases).
+
+Cursor pulls from Open VSX, so it appears there after step 5; until then it can use "Install from VSIX".
+
+## Releasing after setup (CI)
+`.github/workflows/publish.yml` runs on tags `v*`: it checks the tag equals the `version` in `package.json`, runs `vsix-smoke` and `addon-smoke`, then waits for the `publish` environment reviewer and runs `npx ovsx publish <vsix> --trusted-publishing` (OIDC, no stored token).
+
+```powershell
+# bump version in addon/vscode/package.json, commit, merge, then:
+git tag v0.1.1 ; git push origin v0.1.1
+```
+
+Optional: set a repo secret `VSCE_PAT` (Marketplace token from the section above) and the same job also publishes to the VS Code Marketplace; with no secret that step is skipped.
+If `AgenticOp-io/chrysalis-cwl` is private, add a repo secret `CWL_READ_TOKEN` (read-only token for it) so the smoke job can clone the sibling.
