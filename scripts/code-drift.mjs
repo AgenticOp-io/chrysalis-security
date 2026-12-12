@@ -5,7 +5,7 @@ import { enrichSiemHoleEvent } from '../packages/dna-core/siem-enrich.mjs';
 
 const [cwl, code] = process.argv.slice(2);
 if (!cwl || !code) { console.error('usage: code-drift <file.cwl> <code>'); process.exit(2); }
-const { ok, report, hole } = checkCodeDrift(cwl, code);
+const { ok, report, hole } = await checkCodeDrift(cwl, code);
 if (ok) { console.log('CODE_DRIFT_OK'); process.exit(0); }
 console.log(JSON.stringify(enrichSiemHoleEvent({ at: new Date().toISOString(), kind: 'helix.hole', phase: 'code-drift', hole, severity: 'high', drift: report })));
 process.exit(1);

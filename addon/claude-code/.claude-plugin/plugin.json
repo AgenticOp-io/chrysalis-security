@@ -1,0 +1,6 @@
+{
+  "name": "helix-guard",
+  "version": "0.1.0",
+  "description": "Helix (Chrysalis Secure): block agent edits that drift from the project's declared .cwl and MCP calls outside its declared allowlist",
+  "author": { "name": "AgenticOp-io" }
+}

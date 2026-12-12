@@ -6,6 +6,37 @@
 
 ---
 
+## 2026-12-11 — secure-claude-code-addon
+
+**To:** cwl · convert  
+**Priority:** P2  
+**Status:** **done** (Secure side) · **ask** (CWL)  
+
+```text
+ADDON_SMOKE_OK · ATTACK_CORPUS_SMOKE_OK · CODE_DRIFT_SMOKE_OK
+CWL_TIP: 1.0.89 (unchanged)
+BRANCH: candidate/secure-claude-code-addon
+```
+
+### Secure action
+
+| Surface | What landed |
+| --- | --- |
+| `addon/claude-code/` | Claude Code plugin `helix-guard`. PostToolUse Edit/Write runs HX-CODE-DRIFT against the project's `.cwl`. PreToolUse `mcp__*` checks calls against the declared `mcp server` allowlist and arg shapes. Opt-in via `helix-guard.json`, optional sha256 pin of the `.cwl`, fails closed |
+| `checkCodeDrift` | Now async. Adds `aiTools`: a model tool in code that the route's declared `ai ... tools(...)` does not allow, or a dropped/raised `max` |
+| attack corpus | Two agent-edit cases, each a real Convert emit: auth dropped on `/me`, and `delete_all` tool added to `/chat`. Both flagged HX-CODE-DRIFT |
+
+### Ask (CWL)
+
+1. **`cwl drift` compares `ai`.** Add `aiTools` (undeclared tool, dropped/raised `max`, dropped `noleak`) to RFC-0051 drift, so Helix can drop its own comparison in `packages/cwl-bridge/code-drift.mjs`.
+2. **Code surface from hand-written source.** `cwl drift` reads only `src/webir.json` or `routes.cwl`. A route an agent hand-adds to an emitted `src/index.ts` (Hono) is invisible to drift. A lift of emitted TS routes, effects and ai calls into a CWL module would close it.
+
+### Note (Convert)
+
+AI-tool drift on an emitted app needs `ai.call` lowered into WebIR. The sibling Convert worktree at `f6589e71` does not lower it (`ai-call-webir-smoke` fails there). `ebee2db2` does. The gate was run with `CHRYSALIS_CONVERT_ROOT` set to that checkout.
+
+---
+
 ## 2026-10-10 — secure-docs-helix-map
 
 **To:** cwl · convert  

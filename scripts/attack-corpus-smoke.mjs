@@ -64,10 +64,23 @@ handler debug {
   for (const d of [cleanDir, tamDir]) fs.symlinkSync(honoModules, join(d, 'node_modules'), 'junction');
 
   // code drift: emitted app dir vs its own .cwl
-  const dc = checkCodeDrift(cwlFile, cleanDir);
+  const dc = await checkCodeDrift(cwlFile, cleanDir);
   assert(dc.ok, `clean emit drifts from app.cwl: ${JSON.stringify(dc.report)}`);
-  const dt = checkCodeDrift(cwlFile, tamDir);
+  const dt = await checkCodeDrift(cwlFile, tamDir);
   assert(!dt.ok && dt.hole.code === 'HX-CODE-DRIFT' && dt.report.addedRoutes.some((k) => k.includes('/debug')), `tampered emit not flagged: ${JSON.stringify(dt.report)}`);
+  // agent-written code: the same app re-emitted with auth dropped on /me, and a new model tool on /chat
+  const src = fs.readFileSync(cwlFile, 'utf8');
+  const agentEdits = {
+    dropauth: [src.replace('effects: auth.require cookie sid;', 'effects: none;'), (rep) => rep.auth.some((x) => x.route === 'GET /me' && x.change === 'dropped')],
+    aitool: [src.replace('refund max=1)', 'refund max=1, delete_all)'), (rep) => rep.aiTools.some((x) => x.route === 'POST /chat' && x.tool === 'delete_all')],
+  };
+  for (const [name, [text, seen]] of Object.entries(agentEdits)) {
+    assert(text !== src, `${name}: corpus edit did not apply`);
+    fs.writeFileSync(join(dir, `${name}.cwl`), text);
+    await emit(join(dir, `${name}.cwl`), join(dir, name));
+    const d = await checkCodeDrift(cwlFile, join(dir, name));
+    assert(!d.ok && d.hole.code === 'HX-CODE-DRIFT' && seen(d.report), `${name} emit not flagged: ${JSON.stringify(d.report)}`);
+  }
 
   // run both Hono apps (tsx, as the emitted project's own dev script does)
   for (const [d, port] of [[cleanDir, ports.clean], [tamDir, ports.tampered]]) {

@@ -2534,7 +2534,7 @@ console.log('=== cutover: tip 1.0.88 (RFC-0045 DNA proof units â€” named cells Â
   const en = await seedDnaFromCwlFile(path.join(gold, '98-enforce-auth-csrf/routes.cwl'));
   assert(en.routes.some((r) => r.enforce?.auth && r.enforce?.csrf), 'tip 1.0.89 enforcement facts seeded (98)');
   const { checkCodeDrift } = await import('../packages/cwl-bridge/code-drift.mjs');
-  assert(checkCodeDrift(path.join(gold, '100-drift/routes.cwl'), path.join(gold, '100-drift/drifted')).ok === false, 'tip 1.0.89 drift detected (100)');
+  assert((await checkCodeDrift(path.join(gold, '100-drift/routes.cwl'), path.join(gold, '100-drift/drifted'))).ok === false, 'tip 1.0.89 drift detected (100)');
   console.log('CUTOVER_TIP_1_0_89_OK');
 }
 
