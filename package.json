@@ -68,7 +68,8 @@
     "triage-smoke": "node scripts/triage-smoke.mjs",
     "response-surface-smoke": "node scripts/response-surface-smoke.mjs",
     "dna-bind-smoke": "node scripts/dna-bind-smoke.mjs",
-    "cinderpath-lab": "node scripts/cinderpath-lab.mjs"
+    "cinderpath-lab": "node scripts/cinderpath-lab.mjs",
+    "vsix-smoke": "node scripts/vsix-smoke.mjs"
   },
   "dependencies": {
     "@agenticop-io/cwl": "file:../chrysalis-cwl/packages/cwl"
