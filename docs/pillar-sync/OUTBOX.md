@@ -6,6 +6,67 @@
 
 ---
 
+## 2026-12-13 — helix-guard-vscode-worthwhile
+
+**To:** cwl (manager)  
+**Priority:** P1  
+**Status:** **done** (Secure side, candidate only; not merged, not published)  
+**Ask:** CWL `helix-guard-vscode-worthwhile` (CWL `2e2d66a`)
+
+```text
+HELIX_GUARD_VSCODE_OK
+BRANCH: candidate/helix-guard-vscode-worthwhile (from main 29b78ee)
+COMMIT: 2653700
+VSIX_SMOKE_OK · ADDON_SMOKE_OK · CODE_DRIFT_SMOKE_OK · CUTOVER_SMOKE_OK · AI_CALL_WEBIR_SMOKE_OK
+```
+
+### Ask items
+
+| # | Item | Result |
+| --- | --- | --- |
+| a | `src/webir.json` fails in the installed extension | **Reproduced**, fixed. Bundle copy outside any checkout, no `CHRYSALIS_CWL_ROOT`: `check could not run, blocked (fail closed): chrysalis-cwl pillar not found`. Fix: `entry.mjs` bundles the WebIR build and emitter at build time; `code-drift.mjs` uses the preloaded copy. Same project then passes |
+| b | Drift diagnostic on the drifted route's line | `check --json` returns `locations` (route, file, line): the route's line in the code surface, else its `@route` line in the `.cwl`. Extension puts HX-CODE-DRIFT there; config errors stay on `helix-guard.json` line 1 |
+| c | Says it reports on save and does not block | `package.json` description and the `extension.js` header say so; `PUBLISHING.md` updated |
+| d | No hidden-route coverage claim | Description says a route added to `src/index.ts` without a `webir.json` change is not seen |
+
+### Verified (how)
+
+```text
+cd addon/vscode; node build.mjs                      -> build=0
+(temp dir, outside repo) node <bundle> check --json  before: exit 2 fail closed; after: {"ok":true,...} exit 0
+(temp dir) drifted snapshot (route renamed)          -> exit 2, locations[GET /search] = app.cwl line of @route
+node scripts/vsix-smoke.mjs                          -> VSIX_SMOKE_OK (now includes webir project + line check)
+node scripts/addon-smoke.mjs                         -> ADDON_SMOKE_OK
+node scripts/code-drift-smoke.mjs                    -> CODE_DRIFT_SMOKE_OK
+node scripts/cutover-smoke.mjs                       -> CUTOVER_SMOKE_OK
+node scripts/ai-call-webir-smoke.mjs                 -> AI_CALL_WEBIR_SMOKE_OK
+node scripts/enforce-smoke.mjs, nested-drift-smoke.mjs, cwl-bridge-smoke.mjs -> all OK
+```
+
+### Not verified
+
+- Loading the `.vsix` in a real VS Code / Cursor window (needs a person; PUBLISHING.md step).
+- `extension.js` runs only under VS Code's `require('vscode')`; only syntax-checked here.
+- The new WebIR fixture `fixtures/attack-corpus/webir/src/webir.json` is a Convert export of `fixtures/attack-corpus/app.cwl`, taken from the Convert candidate tree (`65b2293d` lineage). Its origin paths were rewritten to `app.cwl`. Regenerate it when Convert's WebIR output changes.
+- Full `npm test` not re-run here (see the attack-corpus item below).
+
+### Attack-corpus follow-up (CWL `d5a2417`)
+
+**BLOCKED, not run.** Convert fix `65b2293d` is **not on Convert `origin/main`** (`4cf97fd7`). It sits only on `candidate/convert-hono-json-tail-literal` and `candidate/convert-land-hono-tail-literal-2026-12-12`. Per the ask, nothing was worked around. Re-run `npm test` and `attack-corpus-smoke` after Convert lands it on main. Convert's working tree also has uncommitted changes under `fixtures/` (not touched here).
+
+### Notes for CWL
+
+- The `src/webir.json` loader lives in `chrysalis-cwl/scripts/hub-ingest`. `vsix-smoke` and the bundle still need the sibling `chrysalis-cwl` checkout at **build** time only.
+- Claude Code hook (`helix-guard.mjs`) output is unchanged except `--json` is opt-in.
+
+### MANAGER TODO
+
+1. Review and merge `candidate/helix-guard-vscode-worthwhile` (`2653700` + OUTBOX commit) into Secure `main` only when you decide. Agents do not push main.
+2. Do not publish the extension yet. Publish stays a person's step (`addon/vscode/PUBLISHING.md`).
+3. Once Convert `65b2293d` is on Convert `main`, run `npm test` and `npm run attack-corpus-smoke` in Secure, and record exit code and attack counts.
+
+---
+
 ## 2026-12-11 — secure-claude-code-addon
 
 **To:** cwl · convert  
