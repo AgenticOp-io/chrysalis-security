@@ -48,7 +48,7 @@ try {
   fs.writeFileSync(join(proj, 'app.cwl'), src);
   fs.writeFileSync(join(proj, 'helix-guard.json'), JSON.stringify({ cwl: 'app.cwl', code: 'code' }));
   const env = { ...process.env }; delete env.HELIX_ROOT; delete env.CHRYSALIS_CWL_ROOT;
-  const run = (mode, input) => spawnSync(process.execPath, [join(base, 'helix-guard.bundle.mjs'), mode], { cwd: proj, env, input, encoding: 'utf8' });
+  const run = (mode, input, ...extra) => spawnSync(process.execPath, [join(base, 'helix-guard.bundle.mjs'), mode, ...extra], { cwd: proj, env, input, encoding: 'utf8' });
 
   fs.writeFileSync(join(proj, 'code', 'routes.cwl'), src);
   r = run('check', '');
@@ -61,6 +61,24 @@ try {
   assert(r.status === 0, `declared mcp tool blocked: ${r.stderr}`);
   r = run('pre-mcp', mcp('delete_all', {}));
   assert(r.status === 2 && /HX-AI-TOOL/.test(r.stderr), `undeclared mcp tool not blocked: ${r.status} ${r.stderr}`);
+
+  // Convert project (src/webir.json): the bundle must emit WebIR itself. JSON mode for the extension.
+  fs.rmSync(join(proj, 'code'), { recursive: true, force: true });
+  fs.mkdirSync(join(proj, 'gen', 'src'), { recursive: true });
+  fs.writeFileSync(join(proj, 'helix-guard.json'), JSON.stringify({ cwl: 'app.cwl', code: 'gen' }));
+  const snap = join(repo, 'fixtures/attack-corpus/webir/src/webir.json');
+  fs.copyFileSync(snap, join(proj, 'gen', 'src', 'webir.json'));
+  r = run('check', '', '--json');
+  assert(r.status === 0 && JSON.parse(r.stdout).ok === true, `webir project failed from the packaged bundle: ${r.status} ${r.stdout} ${r.stderr}`);
+  const wj = JSON.parse(fs.readFileSync(snap, 'utf8'));
+  for (const n of wj.nodes) if (n.op === 'route' && n.attrs.path === '/search') n.attrs.path = '/search2';
+  fs.writeFileSync(join(proj, 'gen', 'src', 'webir.json'), JSON.stringify(wj));
+  r = run('check', '', '--json');
+  const out = JSON.parse(r.stdout);
+  const line = src.split(/\r?\n/).findIndex((l) => l.includes('@route GET "/search"')) + 1;
+  const at = out.locations.find((l) => l.route === 'GET /search');
+  assert(r.status === 2 && out.ok === false && /GET \/search2/.test(out.msg), `webir drift not flagged: ${r.status} ${r.stdout}`);
+  assert(at && at.file === join(proj, 'app.cwl') && at.line === line, `drifted route not located on its line: ${JSON.stringify(out.locations)} expected line ${line}`);
   console.log(`vsix ${vsix}: ${files.join(', ')}; bundle ran from ${base}`);
 } finally { fs.rmSync(work, { recursive: true, force: true }); fs.rmSync(dir + vsix, { force: true }); }
 console.log('VSIX_SMOKE_OK');

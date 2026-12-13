@@ -32,6 +32,22 @@ async function aiToolsOf(file, cwlRoot) {
   return out;
 }
 
+/** route key -> {file, line}: WebIR route origin, or the `@route` line of a .cwl. Missing keys are not guessed. */
+function routeLocations(file) {
+  const out = new Map();
+  if (file.endsWith('.json')) {
+    for (const n of JSON.parse(fs.readFileSync(file, 'utf8')).nodes || []) {
+      if (n.op === 'route' && n.origin?.file && n.origin.line) out.set(keyOf(n.attrs.method, n.attrs.path), { file: path.resolve(path.dirname(file), n.origin.file), line: n.origin.line });
+    }
+    return out;
+  }
+  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((text, i) => {
+    const m = /^\s*@route\s+(\w+)\s+"([^"]+)"/.exec(text);
+    if (m && !out.has(keyOf(m[1], m[2]))) out.set(keyOf(m[1], m[2]), { file, line: i + 1 });
+  });
+  return out;
+}
+
 /** Same code-surface pick as `cwl drift`: dir -> src/webir.json, else routes.cwl. */
 function codeSurface(codePath) {
   const p = path.resolve(codePath);
@@ -47,12 +63,16 @@ export async function checkCodeDrift(cwlFile, codePath, { cwlRoot } = {}) {
   const surface = codeSurface(codePath);
   const declared = canonicalizeCwlModule(parseCwlModule(fs.readFileSync(abs, 'utf8'), abs));
   let codeCwl;
-  if (surface.endsWith('.json')) { // WebIR snapshot: needs the pillar's WebIR build, not bundled
-    const hub = path.join(resolveCwlRoot(cwlRoot), 'scripts', 'hub-ingest');
-    const { loadWebir } = await import(pathToFileURL(path.join(hub, 'load-webir.mjs')).href);
-    const { emitCwlFromWebirModule } = await import(pathToFileURL(path.join(hub, 'hub-emit-cwl-webir.mjs')).href);
-    const webir = await loadWebir();
-    codeCwl = emitCwlFromWebirModule(webir.moduleFromGoldenSnapshot(fs.readFileSync(surface, 'utf8')), { moduleName: 'code_surface' }).text;
+  if (surface.endsWith('.json')) { // WebIR snapshot: the VS Code bundle preloads WebIR + emitter (addon/vscode/entry.mjs)
+    let webir, emit;
+    const bundled = globalThis.__HELIX_BUNDLED?.['webir/emit.mjs'];
+    if (bundled) ({ webir, emit } = bundled);
+    else {
+      const hub = path.join(resolveCwlRoot(cwlRoot), 'scripts', 'hub-ingest');
+      emit = await import(pathToFileURL(path.join(hub, 'hub-emit-cwl-webir.mjs')).href);
+      webir = await (await import(pathToFileURL(path.join(hub, 'load-webir.mjs')).href)).loadWebir();
+    }
+    codeCwl = emit.emitCwlFromWebirModule(webir.moduleFromGoldenSnapshot(fs.readFileSync(surface, 'utf8')), { moduleName: 'code_surface' }).text;
   } else codeCwl = fs.readFileSync(surface, 'utf8');
   const report = { ...cwlDrift(declared, canonicalizeCwlModule(parseCwlModule(codeCwl, surface))), path: abs, code: surface };
 
@@ -76,5 +96,12 @@ export async function checkCodeDrift(cwlFile, codePath, { cwlRoot } = {}) {
     ['auth', 'csrf', 'rate', 'valueShapes'].map((k) => report[k]?.length && `${k}: ${report[k].map((x) => `${x.route}${x.change ? ` ${x.change}` : ''}`).join(', ')}`).filter(Boolean).join('; '),
     report.aiTools.length && `ai tools outside the declared allowlist: ${report.aiTools.map((x) => `${x.route} ${x.tool}${x.change === 'max' ? ' (max)' : ''}`).join(', ')}`,
   ].filter(Boolean);
-  return { ok: false, report, hole: { code: 'HX-CODE-DRIFT', reason: `code differs from declared .cwl — ${parts.join('; ')}` } };
+  // Where to point the diagnostic: the drifted route's line in the code, else its declaration in the .cwl.
+  const at = routeLocations(surface), declaredAt = routeLocations(abs);
+  const keys = [...report.addedRoutes, ...report.missingRoutes, ...['auth', 'csrf', 'rate', 'valueShapes'].flatMap((k) => report[k].map((x) => x.route)), ...report.aiTools.map((x) => x.route)];
+  const locations = [...new Set(keys)].map((route) => {
+    const here = at.get(route);
+    return { route, ...(here && fs.existsSync(here.file) ? here : declaredAt.get(route) || { file: abs, line: 1 }) };
+  });
+  return { ok: false, report, hole: { code: 'HX-CODE-DRIFT', reason: `code differs from declared .cwl — ${parts.join('; ')}`, locations } };
 }

@@ -1,0 +1,1037 @@
+{
+  "meta": {
+    "chrysalisVersion": "0.0.0",
+    "createdAt": "1970-01-01T00:00:00.000Z",
+    "sourceApp": "cwl-runtime"
+  },
+  "roots": [
+    "n1",
+    "n9",
+    "n21",
+    "n29",
+    "n35"
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": {
+          "preset": "express.urlencoded"
+        }
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 1
+      },
+      "provenance": [
+        {
+          "locator": "cwl-middleware-preset:express.urlencoded",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n1",
+      "dialect": "web.request",
+      "op": "middleware",
+      "type": {
+        "kind": "void"
+      },
+      "effects": [],
+      "operands": [
+        "n0"
+      ],
+      "attrs": {
+        "kind": "express.urlencoded",
+        "mount": "*",
+        "order": 1
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 1
+      },
+      "provenance": [
+        {
+          "locator": "cwl-middleware",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n10",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "ok"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-key",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n11",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "bool"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": true
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-val",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n12",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "to"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-key",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n13",
+      "dialect": "data",
+      "op": "request.field",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "name": "to",
+        "source": "body"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:body",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n14",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n10",
+        "n11",
+        "n12",
+        "n13"
+      ],
+      "attrs": {
+        "callee": "__object_literal"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n15",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "sid"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-auth-require-cookie",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n16",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n15"
+      ],
+      "attrs": {
+        "argNames": [
+          "cookie"
+        ],
+        "callee": "__cwl_effect_auth_require"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-auth-require",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n17",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "csrf"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-csrf-verify-cookie",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n18",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n17"
+      ],
+      "attrs": {
+        "argNames": [
+          "cookie"
+        ],
+        "callee": "__cwl_middleware_csrf"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-csrf-verify",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n19",
+      "dialect": "data",
+      "op": "block",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n16",
+        "n18",
+        "n14"
+      ],
+      "attrs": {},
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-effects-block",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n2",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "ok"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-key",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n20",
+      "dialect": "web.request",
+      "op": "handler",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [
+        {
+          "kind": "session.read"
+        },
+        {
+          "kind": "http.fetch"
+        }
+      ],
+      "operands": [
+        "n19"
+      ],
+      "attrs": {
+        "input": {
+          "kind": "unknown"
+        },
+        "name": "transfer",
+        "output": {
+          "kind": "unknown"
+        }
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "hub-lift:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n21",
+      "dialect": "web.request",
+      "op": "route",
+      "type": {
+        "kind": "void"
+      },
+      "effects": [
+        {
+          "kind": "session.read"
+        },
+        {
+          "kind": "http.fetch"
+        }
+      ],
+      "operands": [
+        "n20"
+      ],
+      "attrs": {
+        "method": "POST",
+        "path": "/transfer",
+        "pathParams": []
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 16
+      },
+      "provenance": [
+        {
+          "locator": "route:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n22",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "ok"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-key",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n23",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "bool"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": true
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-val",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n24",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n22",
+        "n23"
+      ],
+      "attrs": {
+        "callee": "__object_literal"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n25",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "int"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": 5
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-rate-limit-rpm",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n26",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n25"
+      ],
+      "attrs": {
+        "argNames": [
+          "rpm"
+        ],
+        "callee": "__cwl_middleware_rate_limit"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-rate-limit",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n27",
+      "dialect": "data",
+      "op": "block",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n26",
+        "n24"
+      ],
+      "attrs": {},
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-effects-block",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n28",
+      "dialect": "web.request",
+      "op": "handler",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [
+        {
+          "kind": "http.fetch"
+        }
+      ],
+      "operands": [
+        "n27"
+      ],
+      "attrs": {
+        "input": {
+          "kind": "unknown"
+        },
+        "name": "search",
+        "output": {
+          "kind": "unknown"
+        }
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "hub-lift:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n29",
+      "dialect": "web.request",
+      "op": "route",
+      "type": {
+        "kind": "void"
+      },
+      "effects": [
+        {
+          "kind": "http.fetch"
+        }
+      ],
+      "operands": [
+        "n28"
+      ],
+      "attrs": {
+        "method": "GET",
+        "path": "/search",
+        "pathParams": []
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 23
+      },
+      "provenance": [
+        {
+          "locator": "route:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n3",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "bool"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": true
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-val",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n30",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "ok"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 29
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-key",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n31",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "bool"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": true
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 29
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object-val",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n32",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n30",
+        "n31"
+      ],
+      "attrs": {
+        "callee": "__object_literal"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 29
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n33",
+      "dialect": "effect",
+      "op": "ai.call",
+      "type": {
+        "kind": "void"
+      },
+      "effects": [
+        {
+          "kind": "ai.call",
+          "model": "support-bot"
+        }
+      ],
+      "operands": [],
+      "attrs": {
+        "model": "support-bot",
+        "noleak": [
+          "card_number",
+          "api_key"
+        ],
+        "tools": [
+          {
+            "name": "lookup_order"
+          },
+          {
+            "max": 1,
+            "name": "refund"
+          }
+        ],
+        "untrusted": [
+          "message"
+        ]
+      },
+      "origin": {
+        "file": "app.cwl",
+        "line": 29
+      },
+      "provenance": [
+        {
+          "locator": {
+            "file": "app.cwl",
+            "line": 29
+          },
+          "reason": "ai:support-bot",
+          "source": "php-ast"
+        }
+      ]
+    },
+    {
+      "id": "n34",
+      "dialect": "web.request",
+      "op": "handler",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n32"
+      ],
+      "attrs": {
+        "input": {
+          "kind": "unknown"
+        },
+        "name": "chat",
+        "output": {
+          "kind": "unknown"
+        }
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 29
+      },
+      "provenance": [
+        {
+          "locator": "hub-lift:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n35",
+      "dialect": "web.request",
+      "op": "route",
+      "type": {
+        "kind": "void"
+      },
+      "effects": [],
+      "operands": [
+        "n34"
+      ],
+      "attrs": {
+        "method": "POST",
+        "path": "/chat",
+        "pathParams": [],
+        "valueShapes": {
+          "body": {
+            "message": {
+              "kind": "string",
+              "max": 200,
+              "required": true
+            }
+          },
+          "query": {}
+        }
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 29
+      },
+      "provenance": [
+        {
+          "locator": "route:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n4",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n2",
+        "n3"
+      ],
+      "attrs": {
+        "callee": "__object_literal"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "cwl:object",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n5",
+      "dialect": "data",
+      "op": "literal",
+      "type": {
+        "kind": "string"
+      },
+      "effects": [],
+      "operands": [],
+      "attrs": {
+        "value": "sid"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-auth-require-cookie",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n6",
+      "dialect": "data",
+      "op": "call",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n5"
+      ],
+      "attrs": {
+        "argNames": [
+          "cookie"
+        ],
+        "callee": "__cwl_effect_auth_require"
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-auth-require",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n7",
+      "dialect": "data",
+      "op": "block",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [],
+      "operands": [
+        "n6",
+        "n4"
+      ],
+      "attrs": {},
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "cwl:executable-effects-block",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n8",
+      "dialect": "web.request",
+      "op": "handler",
+      "type": {
+        "kind": "unknown"
+      },
+      "effects": [
+        {
+          "kind": "session.read"
+        }
+      ],
+      "operands": [
+        "n7"
+      ],
+      "attrs": {
+        "input": {
+          "kind": "unknown"
+        },
+        "name": "me",
+        "output": {
+          "kind": "unknown"
+        }
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "hub-lift:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    },
+    {
+      "id": "n9",
+      "dialect": "web.request",
+      "op": "route",
+      "type": {
+        "kind": "void"
+      },
+      "effects": [
+        {
+          "kind": "session.read"
+        }
+      ],
+      "operands": [
+        "n8"
+      ],
+      "attrs": {
+        "method": "GET",
+        "path": "/me",
+        "pathParams": []
+      },
+      "origin": {
+        "column": 1,
+        "file": "app.cwl",
+        "line": 10
+      },
+      "provenance": [
+        {
+          "locator": "route:cwl",
+          "source": "hub-ingest"
+        }
+      ]
+    }
+  ]
+}

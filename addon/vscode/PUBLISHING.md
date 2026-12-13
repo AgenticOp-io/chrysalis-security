@@ -4,7 +4,7 @@ Nothing has been published. Every step below is for a person to run.
 
 The extension is self-contained: `build.mjs` (esbuild) bundles the guard and the Secure bridge into `helix-guard.bundle.mjs`, which ships in the `.vsix`. Users need Node 22+ on their PATH (or set `helix.nodePath`) and nothing else. There is no `helix.root` setting.
 
-Limit: the bundle checks code surfaces that are a `.cwl` file or a folder with `routes.cwl`. A `src/webir.json` surface needs the CWL pillar's WebIR build and is not bundled.
+Code surfaces: a `.cwl` file, a folder with `routes.cwl`, or a folder with `src/webir.json` (Convert projects). The WebIR build and emitter are bundled from the sibling `chrysalis-cwl` checkout at build time, so `npm run bundle` needs that checkout (the `.vsix` needs none). Limit: the guard reads only what the code surface says (see the README).
 
 Publisher: `agenticop`. License: MIT. Bump `version` in `package.json` before each publish.
 

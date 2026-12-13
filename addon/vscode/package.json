@@ -1,7 +1,7 @@
 {
   "name": "helix-guard",
   "displayName": "Helix Guard",
-  "description": "Diagnostics for code that drifts from the project's declared .cwl (hidden routes, dropped auth: HX-CODE-DRIFT)",
+  "description": "Reports on save when code drifts from the project's declared .cwl (HX-CODE-DRIFT: undeclared or missing routes, dropped auth/CSRF/rate, changed value shapes, model tools). It reports only and does not block saves. It sees the routes in the code surface (src/webir.json or routes.cwl); a route added to src/index.ts without a webir.json change is not seen.",
   "version": "0.1.0",
   "publisher": "agenticop",
   "license": "MIT",

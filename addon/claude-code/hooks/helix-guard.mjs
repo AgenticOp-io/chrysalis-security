@@ -14,7 +14,18 @@ import crypto from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const mode = process.argv[2];
-const block = (msg) => { process.stderr.write(`Helix: ${msg}\n`); process.exit(2); };
+// --json (VS Code extension): one JSON object on stdout; locations = [{file,line}] of the drifted routes.
+const json = process.argv.includes('--json');
+const block = (msg, locations = []) => {
+  if (json) process.stdout.write(JSON.stringify({ ok: false, msg, locations }));
+  else process.stderr.write(`Helix: ${msg}\n`);
+  process.exit(2);
+};
+const pass = (out = '') => {
+  if (json) process.stdout.write(JSON.stringify({ ok: true, out }));
+  else if (out) console.log(out);
+  process.exit(0);
+};
 
 function findConfig(dir) {
   for (let d = path.resolve(dir); ; d = path.dirname(d)) {
@@ -35,7 +46,7 @@ async function secure(mod) {
 
 const input = mode === 'check' ? { cwd: process.cwd() } : JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
 const cfgFile = findConfig(input.cwd || process.cwd());
-if (!cfgFile) process.exit(0); // project has not opted in: nothing is declared, nothing is enforced
+if (!cfgFile) pass(); // project has not opted in: nothing is declared, nothing is enforced
 
 try {
   const base = path.dirname(cfgFile);
@@ -55,8 +66,8 @@ try {
     if (mode === 'post-edit' && edited && edited !== cwl && !inside(edited)) process.exit(0); // drift only reads the code surface
     const { checkCodeDrift } = await secure('cwl-bridge/code-drift.mjs');
     const r = await checkCodeDrift(cwl, code);
-    if (!r.ok) block(`HX-CODE-DRIFT ${r.hole.reason}. Revert the change or change ${cfg.cwl} with a person's review.`);
-    if (mode === 'check') console.log(`Helix: no drift between ${cfg.code} and ${cfg.cwl}`);
+    if (!r.ok) block(`HX-CODE-DRIFT ${r.hole.reason}. Revert the change or change ${cfg.cwl} with a person's review.`, r.hole.locations);
+    if (mode === 'check') pass(`Helix: no drift between ${cfg.code} and ${cfg.cwl}`);
     process.exit(0);
   }
 
