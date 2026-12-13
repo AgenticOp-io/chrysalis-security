@@ -130,6 +130,7 @@ handler debug {
       assert(last.status >= 400 && last.status < 500 || last.status === 502, `blocked status odd - ${why}`);
     }
   }
+  assert(!(gaps.length && process.env.ATTACK_CORPUS_STRICT === '1'), `origin gaps (strict): ${gaps.join(', ')}`); // default stays NOTE until Convert emits /mcp
   if (gaps.length) console.log(`NOTE origin gaps (Convert emit, not Secure): ${gaps.join(', ')}`);
   console.log(`ATTACK_CORPUS_SMOKE_OK attacks=${attacks} legit=${legit}`);
 } catch (e) {
